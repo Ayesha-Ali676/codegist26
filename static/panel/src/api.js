@@ -1,0 +1,164 @@
+/**
+ * UI API client — ONLY communicates with Forge resolvers (or shared fixtures in MOCK mode).
+ * Never calls Atlassian APIs or agents directly.
+ * OWNER: Shiza
+ */
+
+import { invoke, view } from '@forge/bridge';
+import passFixture from '../../../src/shared/fixtures/verdict.pass.json';
+import contradictedFixture from '../../../src/shared/fixtures/verdict.contradicted.json';
+import specDefectFixture from '../../../src/shared/fixtures/verdict.specdefect.json';
+import { DEFAULT_SETTINGS } from '../../../src/shared/constants.js';
+
+const MOCK_FIXTURES = {
+  contradicted: contradictedFixture,
+  pass: passFixture,
+  specdefect: specDefectFixture,
+};
+
+function isForgeEnvironment() {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+  return Boolean(window.__bridge || window.parent !== window);
+}
+
+export const MOCK =
+  import.meta.env.VITE_VERDICT_MOCK === 'true' ||
+  (import.meta.env.VITE_VERDICT_MOCK !== 'false' && !isForgeEnvironment());
+
+let activeMockScenario = 'contradicted';
+let mockRunningRunId = null;
+let mockReadyAt = 0;
+let mockSettings = { ...DEFAULT_SETTINGS };
+
+/**
+ * Sets the active fixture scenario when running with MOCK=true.
+ * @param {'contradicted' | 'pass' | 'specdefect' | 'empty'} scenario
+ */
+export function setMockScenario(scenario) {
+  activeMockScenario = scenario;
+  mockRunningRunId = null;
+}
+
+export function getMockScenario() {
+  return activeMockScenario;
+}
+
+/**
+ * Reads Forge view context (issueKey, moduleKey) or returns mock context.
+ */
+export async function getAppContext() {
+  if (MOCK) {
+    return {
+      moduleKey: 'verdict-issue-panel',
+      issueKey: MOCK_FIXTURES[activeMockScenario]?.issueKey || 'PROJ-12',
+    };
+  }
+
+  try {
+    const ctx = await view.getContext();
+    return {
+      moduleKey: ctx?.moduleKey || 'verdict-issue-panel',
+      issueKey: ctx?.extension?.issue?.key || 'PROJ-12',
+    };
+  } catch {
+    return {
+      moduleKey: 'verdict-issue-panel',
+      issueKey: 'PROJ-12',
+    };
+  }
+}
+
+/**
+ * Triggers an async verification run; always returns { issueKey, runId, status: "running" }.
+ */
+export async function runVerdict(issueKey, prUrl) {
+  if (MOCK) {
+    // TODO(Shiza): Keep mock polling delay realistic for UI animation testing.
+    mockRunningRunId = `run-mock-${Date.now().toString().slice(-4)}`;
+    mockReadyAt = Date.now() + 700;
+    return {
+      issueKey: issueKey || 'PROJ-12',
+      runId: mockRunningRunId,
+      status: 'running',
+    };
+  }
+
+  return invoke('runVerdict', { issueKey, prUrl });
+}
+
+/**
+ * Polls the latest verdict for an issue or specific runId.
+ */
+export async function getVerdict(issueKey, runId) {
+  if (MOCK) {
+    if (activeMockScenario === 'empty') {
+      return null;
+    }
+
+    if (runId && runId === mockRunningRunId && Date.now() < mockReadyAt) {
+      return {
+        issueKey: issueKey || 'PROJ-12',
+        runId,
+        status: 'running',
+        overallConfidence: 0,
+        gate: 'warn',
+        claims: [],
+        tamperFlags: [],
+        driftFlags: [],
+        specDefects: [],
+      };
+    }
+
+    const base = MOCK_FIXTURES[activeMockScenario] || contradictedFixture;
+    return {
+      ...base,
+      issueKey: issueKey || base.issueKey,
+      runId: runId || base.runId,
+    };
+  }
+
+  return invoke('getVerdict', { issueKey, runId });
+}
+
+/**
+ * Writes the Confluence Evidence Ledger page for the current issue.
+ */
+export async function writeLedger(issueKey) {
+  if (MOCK) {
+    return {
+      pageId: 'mock-ledger-9901',
+      title: `Verdict Ledger — ${issueKey || 'PROJ-12'}`,
+      url: 'https://verdict-demo.atlassian.net/wiki/spaces/ENG/pages/mock-ledger-9901',
+    };
+  }
+
+  return invoke('writeLedger', { issueKey });
+}
+
+export async function getSettings() {
+  if (MOCK) {
+    return { ...mockSettings };
+  }
+  return invoke('getSettings');
+}
+
+export async function saveSettings(nextSettings) {
+  if (MOCK) {
+    mockSettings = { ...mockSettings, ...nextSettings };
+    return { ...mockSettings };
+  }
+  return invoke('saveSettings', nextSettings);
+}
+
+export async function seedSampleProject(projectKey = 'PROJ') {
+  if (MOCK) {
+    return {
+      issueKey: `${projectKey}-12`,
+      ledgerUrl: 'https://verdict-demo.atlassian.net/wiki/spaces/ENG/pages/mock-ledger-9901',
+      seeded: true,
+    };
+  }
+  return invoke('seedSampleProject', { projectKey });
+}

@@ -1,0 +1,47 @@
+{
+  "name": "Clean verified PR passes Done gate",
+  "context": {
+    "issue": {
+      "key": "PROJ-10",
+      "summary": "Return 429 with Retry-After header when rate limit exceeded",
+      "status": "Done",
+      "workStartedAt": "2026-12-01T09:00:00Z",
+      "criteriaLastEditedAt": "2026-11-30T15:00:00Z",
+      "markedDoneAt": "2026-12-03T16:00:00Z",
+      "acceptanceCriteria": [
+        "API returns HTTP 429 with Retry-After header when rate limit is exceeded"
+      ]
+    },
+    "confluenceSpec": {
+      "pageId": "984100",
+      "title": "Rate Limiter Spec",
+      "lastEditedAt": "2026-11-30T15:00:00Z"
+    },
+    "pullRequest": {
+      "id": "38",
+      "state": "MERGED",
+      "url": "https://bitbucket.org/verdict-demo/auth-service/pull-requests/38",
+      "mergedAt": "2026-12-03T12:00:00Z",
+      "changedFiles": [
+        {
+          "path": "src/middleware/rateLimit.js",
+          "additions": 32,
+          "deletions": 2,
+          "patch": "+ res.setHeader('Retry-After', '60');\n+ return res.status(429).json({ error: 'rate_limited' });"
+        },
+        {
+          "path": "test/middleware/rateLimit.test.js",
+          "additions": 24,
+          "deletions": 0,
+          "patch": "+ expect(res.status).toBe(429);"
+        }
+      ]
+    },
+    "teamworkGraph": null
+  },
+  "expected": {
+    "gate": "pass",
+    "tamperCount": 0,
+    "driftCount": 0
+  }
+}

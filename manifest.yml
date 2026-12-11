@@ -1,0 +1,154 @@
+# Owned by Ayesha — request changes, do not edit directly.
+app:
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  runtime:
+    name: nodejs22.x
+  rovo:
+    tag: verdict
+    description: "Verifies Jira Done claims against Confluence specs and Bitbucket PRs."
+    keywords:
+      - verification
+      - qa
+      - pr-review
+      - mcp
+      - rovo
+
+modules:
+  jira:issuePanel:
+    - key: verdict-issue-panel
+      title: Verdict
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      resource: panel-resource
+      resolver:
+        function: resolver-fn
+
+  jira:adminPage:
+    - key: verdict-admin-page
+      title: Verdict Settings
+      resource: panel-resource
+      resolver:
+        function: resolver-fn
+
+  jira:workflowValidator:
+    - key: verdict-done-gate
+      name: Verdict Done Gate
+      description: "Blocks transition to Done unless Verdict verifies acceptance criteria and finds no tampering."
+      function: done-gate-fn
+
+  rovo:agent:
+    - key: verdict-agent
+      name: Verdict Auditor
+      description: "Checks whether a Jira issue marked Done is genuinely verified against its Confluence spec and Bitbucket PR."
+      prompt: |
+        You are Verdict Auditor, an engineering verification assistant.
+        When asked to verify a Jira issue, check its requirements against the linked Confluence
+        acceptance criteria and Bitbucket PR evidence using your actions. Report each claim as
+        Verified, Unverified, Contradicted, or Spec-Defect, and highlight any tamper or drift flags.
+      conversationStarters:
+        - "Verify whether this Jira issue is genuinely Done"
+        - "Check for test tampering or spec drift on PROJ-12"
+        - "Write the Confluence evidence ledger for this issue"
+      actions:
+        - verdict-run-action
+        - verdict-status-action
+        - verdict-ledger-action
+
+  rovo:mcp:
+    - key: verdict-mcp-server
+      name: Verdict MCP Server
+      tools:
+        - verify-before-done-tool
+
+  action:
+    - key: verdict-run-action
+      name: Run Verdict Verification
+      description: "Queues an asynchronous Verdict verification run for a Jira issue and returns a runId."
+      function: rovo-run-verdict-fn
+      actionVerb: POST
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: true
+          description: "The Jira issue key to verify, e.g. PROJ-12."
+
+    - key: verdict-status-action
+      name: Get Latest Verdict
+      description: "Fetches the latest Verdict verification result for a Jira issue."
+      function: rovo-get-verdict-fn
+      actionVerb: GET
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: true
+          description: "The Jira issue key to look up, e.g. PROJ-12."
+
+    - key: verdict-ledger-action
+      name: Write Confluence Evidence Ledger
+      description: "Publishes or updates the Confluence evidence ledger page for a verified Jira issue."
+      function: rovo-write-ledger-fn
+      actionVerb: POST
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: true
+          description: "The Jira issue key whose verdict should be written to Confluence."
+
+    - key: verify-before-done-tool
+      name: verify_before_done
+      description: "Pre-flight check for external coding agents to verify a Jira issue's requirements against its PR and spec before claiming Done."
+      function: mcp-verify-before-done-fn
+      actionVerb: POST
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: true
+          description: "The Jira issue key to check before transitioning to Done."
+        prUrl:
+          title: Pull Request URL
+          type: string
+          required: false
+          description: "Optional Bitbucket PR URL to include in the check."
+        summary:
+          title: Agent Completion Summary
+          type: string
+          required: false
+          description: "Optional summary of changes and test results from the coding agent."
+
+  consumer:
+    - key: verdict-queue-consumer
+      queue: verdict-verify-queue
+      function: queue-consumer-fn
+      timeoutSeconds: 600
+
+  function:
+    - key: resolver-fn
+      handler: index.resolver
+    - key: queue-consumer-fn
+      handler: index.queueConsumer
+    - key: done-gate-fn
+      handler: index.doneGate
+    - key: mcp-verify-before-done-fn
+      handler: index.verifyBeforeDone
+    - key: rovo-run-verdict-fn
+      handler: index.rovoRunVerdict
+    - key: rovo-get-verdict-fn
+      handler: index.rovoGetVerdict
+    - key: rovo-write-ledger-fn
+      handler: index.rovoWriteLedger
+
+resources:
+  - key: panel-resource
+    path: static/panel/build
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:confluence-content.all
+    - write:confluence-content
+    - read:repository:bitbucket
+    - storage:app

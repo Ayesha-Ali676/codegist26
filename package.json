@@ -1,0 +1,29 @@
+{
+  "name": "verdict",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Verdict — Atlassian Forge app that verifies whether a Jira issue marked Done is genuinely done.",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "node -e \"import('node:child_process').then(({execSync})=>execSync('npx eslint src test static/panel/src',{stdio:'inherit',env:{...process.env,ESLINT_USE_FLAT_CONFIG:'false'}}))\"",
+    "format": "prettier --write \"src/**/*.js\" \"test/**/*.js\" \"static/panel/src/**/*.{js,jsx,css}\"",
+    "build:ui": "npm --prefix static/panel run build"
+  },
+  "dependencies": {
+    "@forge/api": "^6.0.0",
+    "@forge/events": "^2.0.0",
+    "@forge/kvs": "^1.0.0",
+    "@forge/resolver": "^1.6.0"
+  },
+  "devDependencies": {
+    "eslint": "^9.0.0",
+    "prettier": "^3.3.0",
+    "vitest": "^2.1.0"
+  }
+}

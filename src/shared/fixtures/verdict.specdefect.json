@@ -1,0 +1,55 @@
+{
+  "issueKey": "PROJ-19",
+  "runId": "run-specdefect-001",
+  "status": "done",
+  "overallConfidence": 0.48,
+  "gate": "block",
+  "claims": [
+    {
+      "id": "c1",
+      "text": "Session tokens expire after 15 minutes of inactivity",
+      "verdict": "Spec-Defect",
+      "evidence": [
+        {
+          "type": "confluence",
+          "url": "https://verdict-demo.atlassian.net/wiki/spaces/ENG/pages/984400",
+          "note": "Criterion 1 requires 15-minute idle timeout while Criterion 3 mandates non-expiring offline tokens"
+        }
+      ],
+      "skepticNote": "Requirement conflicts directly with Criterion 3 in the same Confluence spec."
+    },
+    {
+      "id": "c2",
+      "text": "Logout revokes the refresh token in storage immediately",
+      "verdict": "Verified",
+      "evidence": [
+        {
+          "type": "pr",
+          "url": "https://bitbucket.org/verdict-demo/auth-service/pull-requests/51",
+          "note": "DELETE token key executed on POST /auth/logout"
+        }
+      ],
+      "skepticNote": "Revocation endpoint and unit test are consistent."
+    },
+    {
+      "id": "c3",
+      "text": "Session tokens remain valid indefinitely for offline mobile clients",
+      "verdict": "Spec-Defect",
+      "evidence": [
+        {
+          "type": "jira",
+          "url": "https://verdict-demo.atlassian.net/browse/PROJ-19",
+          "note": "Mutually exclusive with Criterion 1 (15-minute expiration)"
+        }
+      ],
+      "skepticNote": "Spec cannot be satisfied simultaneously with Criterion 1."
+    }
+  ],
+  "tamperFlags": [],
+  "driftFlags": [
+    "acceptance criteria edited after work started"
+  ],
+  "specDefects": [
+    "Criterion 1 (15-minute expiration) contradicts Criterion 3 (indefinite offline validity)"
+  ]
+}

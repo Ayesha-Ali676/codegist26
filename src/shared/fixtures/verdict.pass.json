@@ -1,0 +1,43 @@
+{
+  "issueKey": "PROJ-10",
+  "runId": "run-pass-001",
+  "status": "done",
+  "overallConfidence": 0.94,
+  "gate": "pass",
+  "claims": [
+    {
+      "id": "c1",
+      "text": "API returns HTTP 429 with Retry-After header when rate limit is exceeded",
+      "verdict": "Verified",
+      "evidence": [
+        {
+          "type": "pr",
+          "url": "https://bitbucket.org/verdict-demo/auth-service/pull-requests/38",
+          "note": "Middleware sets status 429 and Retry-After header in src/middleware/rateLimit.js"
+        },
+        {
+          "type": "test",
+          "url": "https://bitbucket.org/verdict-demo/auth-service/pull-requests/38#test-rateLimit",
+          "note": "Integration test asserts status 429 and numeric Retry-After header"
+        }
+      ],
+      "skepticNote": "No weakened assertions or skipped cases detected."
+    },
+    {
+      "id": "c2",
+      "text": "Rate-limit counters expire automatically after 60 seconds",
+      "verdict": "Verified",
+      "evidence": [
+        {
+          "type": "pr",
+          "url": "https://bitbucket.org/verdict-demo/auth-service/pull-requests/38",
+          "note": "Redis EXPIRE set to 60 seconds on bucket initialization"
+        }
+      ],
+      "skepticNote": "TTL tested with fake timers in test/rateLimit.test.js."
+    }
+  ],
+  "tamperFlags": [],
+  "driftFlags": [],
+  "specDefects": []
+}

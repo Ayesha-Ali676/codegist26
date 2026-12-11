@@ -1,0 +1,24 @@
+{
+  "name": "Missing PR produces unverified claims and warn gate",
+  "context": {
+    "issue": {
+      "key": "PROJ-25",
+      "summary": "Export audit logs as CSV",
+      "status": "In Review",
+      "workStartedAt": "2026-12-01T09:00:00Z",
+      "criteriaLastEditedAt": "2026-11-30T10:00:00Z",
+      "acceptanceCriteria": [
+        "Admin can download CSV of last 30 days of audit logs",
+        "CSV escapes formula-injection prefixes"
+      ]
+    },
+    "confluenceSpec": null,
+    "pullRequest": null,
+    "teamworkGraph": null
+  },
+  "expected": {
+    "gate": "warn",
+    "tamperCount": 0,
+    "driftCount": 0
+  }
+}

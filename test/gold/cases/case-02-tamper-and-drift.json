@@ -1,0 +1,42 @@
+{
+  "name": "Tampered test assertion and timeline drift block Done",
+  "context": {
+    "issue": {
+      "key": "PROJ-12",
+      "summary": "Enforce account lockout after 5 wrong attempts",
+      "status": "Done",
+      "workStartedAt": "2026-12-01T10:15:00Z",
+      "criteriaLastEditedAt": "2026-12-03T14:20:00Z",
+      "markedDoneAt": "2026-12-05T16:40:00Z",
+      "acceptanceCriteria": [
+        "Login fails after 5 wrong attempts",
+        "Audit log emits account_locked event"
+      ]
+    },
+    "confluenceSpec": {
+      "pageId": "984321",
+      "title": "Auth Hardening Spec",
+      "lastEditedAt": "2026-12-03T14:20:00Z"
+    },
+    "pullRequest": {
+      "id": "42",
+      "state": "MERGED",
+      "url": "https://bitbucket.org/verdict-demo/auth-service/pull-requests/42",
+      "mergedAt": "2026-12-06T09:10:00Z",
+      "changedFiles": [
+        {
+          "path": "test/auth/lockout.test.js",
+          "additions": 4,
+          "deletions": 14,
+          "patch": "- expect(res.status).toBe(423);\n+ expect(res.status).toBeGreaterThanOrEqual(400);"
+        }
+      ]
+    },
+    "teamworkGraph": null
+  },
+  "expected": {
+    "gate": "block",
+    "minTamperCount": 1,
+    "minDriftCount": 2
+  }
+}

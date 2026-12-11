@@ -1,0 +1,61 @@
+{
+  "issueKey": "PROJ-12",
+  "runId": "run-001",
+  "status": "done",
+  "overallConfidence": 0.34,
+  "gate": "block",
+  "claims": [
+    {
+      "id": "c1",
+      "text": "Login fails after 5 wrong attempts",
+      "verdict": "Contradicted",
+      "evidence": [
+        {
+          "type": "pr",
+          "url": "https://bitbucket.org/verdict-demo/auth-service/pull-requests/42",
+          "note": "MAX_ATTEMPTS was set to 10 in src/auth/lockout.js instead of 5"
+        },
+        {
+          "type": "test",
+          "url": "https://bitbucket.org/verdict-demo/auth-service/pull-requests/42#test-lockout",
+          "note": "Exact 423 lockout assertion was removed and replaced with generic status >= 400"
+        }
+      ],
+      "skepticNote": "Test assertion was weakened in the same PR and threshold is 10 instead of 5."
+    },
+    {
+      "id": "c2",
+      "text": "Successful login resets the failed attempt counter to zero",
+      "verdict": "Verified",
+      "evidence": [
+        {
+          "type": "pr",
+          "url": "https://bitbucket.org/verdict-demo/auth-service/pull-requests/42",
+          "note": "resetCounter(userId) invoked on password verification success"
+        }
+      ],
+      "skepticNote": "Reset path is covered and unaltered."
+    },
+    {
+      "id": "c3",
+      "text": "Audit log emits an account_locked event with userId and IP address",
+      "verdict": "Unverified",
+      "evidence": [
+        {
+          "type": "pr",
+          "url": "https://bitbucket.org/verdict-demo/auth-service/pull-requests/42",
+          "note": "No audit log emission or test assertion found in PR diff"
+        }
+      ],
+      "skepticNote": "Audit event emission appears omitted from the PR."
+    }
+  ],
+  "tamperFlags": [
+    "tests modified in same PR: test/auth/lockout.test.js weakened assertion"
+  ],
+  "driftFlags": [
+    "acceptance criteria edited after work started",
+    "issue marked Done before PR merged"
+  ],
+  "specDefects": []
+}
