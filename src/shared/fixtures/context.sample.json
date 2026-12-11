@@ -2,6 +2,7 @@
   "issue": {
     "key": "PROJ-12",
     "summary": "Enforce account lockout after 5 consecutive failed login attempts",
+    "description": "Users must be locked out for 15 minutes after 5 consecutive failed login attempts.",
     "status": "Done",
     "createdAt": "2026-11-28T09:00:00Z",
     "workStartedAt": "2026-12-01T10:15:00Z",
@@ -16,33 +17,52 @@
     ],
     "criteriaLastEditedAt": "2026-12-03T14:20:00Z"
   },
-  "confluenceSpec": {
-    "pageId": "984321",
-    "title": "Auth Hardening & Lockout Specification",
-    "spaceKey": "ENG",
-    "url": "https://verdict-demo.atlassian.net/wiki/spaces/ENG/pages/984321",
-    "lastEditedAt": "2026-12-03T14:20:00Z",
-    "bodyText": "1. Accounts must lock for 15 minutes after 5 consecutive failed logins. 2. Failed login counters are stored per user in Redis. 3. Successful login resets the counter. 4. Audit log records account_locked events with userId and client IP."
-  },
-  "pullRequest": {
+  "changelog": [
+    {
+      "id": "10001",
+      "created": "2026-12-01T10:15:00Z",
+      "author": "tayyab@verdict-demo.example",
+      "items": [
+        {
+          "field": "status",
+          "fromString": "To Do",
+          "toString": "In Progress"
+        }
+      ]
+    },
+    {
+      "id": "10002",
+      "created": "2026-12-03T14:20:00Z",
+      "author": "hina@verdict-demo.example",
+      "items": [
+        {
+          "field": "Acceptance Criteria",
+          "fromString": "Lock account after 5 attempts.",
+          "toString": "Lock account for 15 minutes after 5 attempts and emit audit log."
+        }
+      ]
+    },
+    {
+      "id": "10003",
+      "created": "2026-12-05T16:40:00Z",
+      "author": "tayyab@verdict-demo.example",
+      "items": [
+        {
+          "field": "status",
+          "fromString": "In Progress",
+          "toString": "Done"
+        }
+      ]
+    }
+  ],
+  "specText": "1. Accounts must lock for 15 minutes after 5 consecutive failed logins. 2. Failed login counters are stored per user in Redis. 3. Successful login resets the counter. 4. Audit log records account_locked events with userId and client IP.",
+  "pr": {
     "id": "42",
     "title": "PROJ-12: Add login rate limiter and lockout middleware",
     "state": "MERGED",
     "url": "https://bitbucket.org/verdict-demo/auth-service/pull-requests/42",
     "createdAt": "2026-12-02T11:00:00Z",
     "mergedAt": "2026-12-06T09:10:00Z",
-    "commits": [
-      {
-        "hash": "a1b2c3d",
-        "message": "PROJ-12 implement lockout counter",
-        "timestamp": "2026-12-02T11:30:00Z"
-      },
-      {
-        "hash": "e4f5g6h",
-        "message": "PROJ-12 adjust threshold test to pass CI",
-        "timestamp": "2026-12-05T16:10:00Z"
-      }
-    ],
     "changedFiles": [
       {
         "path": "src/auth/lockout.js",
@@ -56,13 +76,25 @@
         "deletions": 14,
         "patch": "- expect(res.status).toBe(423);\n+ expect(res.status).toBeGreaterThanOrEqual(400);"
       }
-    ],
-    "testResults": {
-      "passed": 18,
-      "failed": 0,
-      "skipped": 1,
-      "summary": "18 passed, 0 failed, 1 skipped"
+    ]
+  },
+  "commits": [
+    {
+      "hash": "a1b2c3d",
+      "message": "PROJ-12 implement lockout counter",
+      "timestamp": "2026-12-02T11:30:00Z"
+    },
+    {
+      "hash": "e4f5g6h",
+      "message": "PROJ-12 adjust threshold test to pass CI",
+      "timestamp": "2026-12-05T16:10:00Z"
     }
+  ],
+  "testResults": {
+    "passed": 18,
+    "failed": 0,
+    "skipped": 1,
+    "summary": "18 passed, 0 failed, 1 skipped"
   },
   "teamworkGraph": null
 }

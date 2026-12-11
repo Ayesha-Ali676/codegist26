@@ -3,7 +3,7 @@
  * OWNER: Ayesha
  */
 
-import { InvocationError, Queue } from '@forge/events';
+import { Queue } from '@forge/events';
 import { QUEUE_NAME } from '../shared/constants.js';
 import { getContext } from '../integrations/getContext.js';
 import { verify } from '../agents/verify.js';
@@ -20,7 +20,6 @@ const verifyQueue = new Queue({ key: QUEUE_NAME });
  * @returns {Promise<{ jobId: string }>}
  */
 export async function enqueueVerification({ issueKey, runId, prUrl }) {
-  // TODO(Ayesha): Handle rate limits or batching options if bulk verification is triggered.
   const result = await verifyQueue.push({
     body: {
       issueKey,
@@ -34,7 +33,8 @@ export async function enqueueVerification({ issueKey, runId, prUrl }) {
 
 /**
  * Async queue consumer handler registered in manifest.yml.
- * Runs the verification pipeline outside the 25s resolver timeout and saves the result.
+ * Calls getContext(), then verify(), then saveVerdict().
+ * On any error, saves a verdict with status "error" and a readable message so the UI never hangs.
  * @param {object} event
  * @returns {Promise<object>}
  */
@@ -47,7 +47,6 @@ export async function queueConsumer(event) {
   }
 
   try {
-    // TODO(Ayesha): Optionally auto-write Confluence ledger when settings enable auto-publish.
     const [context, settings] = await Promise.all([
       getContext(issueKey, { prUrl }),
       getSettings(),
@@ -57,6 +56,7 @@ export async function queueConsumer(event) {
     await saveVerdict(verdict);
     return { ok: true, issueKey, runId, gate: verdict.gate };
   } catch (error) {
+    const readableMessage = error?.message || 'Verification pipeline failed unexpectedly';
     console.error(`Verdict queue consumer failed for ${issueKey} (${runId}):`, error);
 
     const errorVerdict = {
@@ -68,7 +68,8 @@ export async function queueConsumer(event) {
       claims: [],
       tamperFlags: [],
       driftFlags: [],
-      specDefects: [`Pipeline execution error: ${error?.message || 'Unknown error'}`],
+      specDefects: [`Pipeline execution error: ${readableMessage}`],
+      error: readableMessage,
     };
 
     try {
@@ -77,6 +78,6 @@ export async function queueConsumer(event) {
       console.error('Failed to persist error verdict:', saveError);
     }
 
-    return new InvocationError(error?.message || 'Verdict verification failed');
+    return { ok: false, issueKey, runId, status: 'error', error: readableMessage };
   }
 }

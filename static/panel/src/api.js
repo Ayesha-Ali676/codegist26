@@ -152,13 +152,13 @@ export async function saveSettings(nextSettings) {
   return invoke('saveSettings', nextSettings);
 }
 
-export async function seedSampleProject(projectKey = 'PROJ') {
+export async function seedSampleProject(projectKey = 'DEMO') {
   if (MOCK) {
     return {
-      issueKey: `${projectKey}-12`,
+      issueKey: `${projectKey}-1`,
       ledgerUrl: 'https://verdict-demo.atlassian.net/wiki/spaces/ENG/pages/mock-ledger-9901',
       seeded: true,
     };
   }
-  return invoke('seedSampleProject', { projectKey });
+  return invoke('createSampleProject', { projectKey });
 }

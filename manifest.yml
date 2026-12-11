@@ -152,6 +152,8 @@ permissions:
     - write:jira-work
     - read:confluence-content.all
     - write:confluence-content
+    - read:page:confluence
+    - search:confluence
     - storage:app
   external:
     fetch:

@@ -19,11 +19,14 @@ export const EVIDENCE_TYPES = Object.freeze(['pr', 'commit', 'test', 'jira', 'co
 export const QUEUE_NAME = 'verdict-verify-queue';
 
 export const DEFAULT_SETTINGS = Object.freeze({
+  confidenceThreshold: 0.7,
+  gateMode: 'warn',
+  auditedProjects: [],
+  'bitbucket.token': null,
   ledgerSpaceKey: 'ENG',
   blockOnTamper: true,
   blockOnContradicted: true,
   blockOnSpecDefect: true,
-  minConfidenceToPass: 0.75,
 });
 
 // TODO(Hina): Refine threshold constants after calibrating against gold cases.

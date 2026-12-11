@@ -1,17 +1,26 @@
 /**
  * Custom UI Resolver — the UI's ONLY backend door.
  * Never runs the verification pipeline synchronously inside a resolver.
+ * Enforces Jira administrator permission on settings and sample-project resolvers.
  * OWNER: Ayesha
  */
 
 import ResolverImport from '@forge/resolver';
 import { runVerdict } from '../core/runVerdict.js';
-import { getLatestVerdict, getSettings, getVerdictByRunId, saveSettings } from '../core/storage.js';
+import { getSettings, getVerdict, getVerdictByRunId, saveSettings } from '../core/storage.js';
 import { writeEvidenceLedger } from '../core/ledger.js';
-import { seedSampleProject } from '../core/sampleProject.js';
+import { createSampleProject } from '../core/sampleProject.js';
+import { isSiteAdmin } from '../integrations/jira.js';
 
 const Resolver = ResolverImport?.default || ResolverImport;
 const resolver = new Resolver();
+
+async function requireAdmin() {
+  const allowed = await isSiteAdmin();
+  if (!allowed) {
+    throw new Error('Forbidden: Jira administrator permission is required for this action.');
+  }
+}
 
 /**
  * Starts an async verification run and immediately returns { issueKey, runId, status: "running" }.
@@ -36,7 +45,7 @@ resolver.define('getVerdict', async ({ payload, context }) => {
     }
   }
 
-  return getLatestVerdict(issueKey);
+  return getVerdict(issueKey);
 });
 
 /**
@@ -55,18 +64,28 @@ resolver.define('getSettings', async () => {
 });
 
 /**
- * Updates Verdict admin settings.
+ * Updates Verdict admin settings (Jira admin only).
  */
 resolver.define('saveSettings', async ({ payload }) => {
+  await requireAdmin();
   return saveSettings(payload);
 });
 
 /**
- * Seeds sample Jira/Confluence data for demo or judge evaluation.
+ * Provisions DEMO-1..DEMO-4, Confluence specs, and demo evidence (Jira admin only).
+ */
+resolver.define('createSampleProject', async ({ payload }) => {
+  await requireAdmin();
+  return createSampleProject(payload);
+});
+
+/**
+ * Alias kept for UI compatibility (Jira admin only).
  */
 resolver.define('seedSampleProject', async ({ payload }) => {
-  // TODO(Ayesha): Gate sample seeding behind Jira admin permission checks.
-  return seedSampleProject(payload);
+  await requireAdmin();
+  return createSampleProject(payload);
 });
 
 export const resolverHandler = resolver.getDefinitions();
+export { requireAdmin };

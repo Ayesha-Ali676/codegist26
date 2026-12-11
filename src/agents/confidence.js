@@ -50,14 +50,15 @@ export function computeConfidenceAndGate({
   const hasUnverified = claims.some((c) => c.verdict === 'Unverified');
 
   let gate = 'pass';
+  const threshold = cfg.confidenceThreshold ?? cfg.minConfidenceToPass ?? 0.7;
   if (
     (cfg.blockOnTamper && tamperFlags.length > 0) ||
     (cfg.blockOnContradicted && hasContradicted) ||
     (cfg.blockOnSpecDefect && hasSpecDefect)
   ) {
     gate = 'block';
-  } else if (hasUnverified || driftFlags.length > 0 || overallConfidence < cfg.minConfidenceToPass) {
-    gate = 'warn';
+  } else if (hasUnverified || driftFlags.length > 0 || overallConfidence < threshold) {
+    gate = cfg.gateMode === 'block' ? 'block' : 'warn';
   }
 
   return { overallConfidence, gate };

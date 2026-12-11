@@ -28,7 +28,7 @@ export async function verify(context, { issueKey, runId, settings } = {}) {
 
   const [contractResult, tamperFlags, driftFlags] = await Promise.all([
     runContractAgent(context),
-    Promise.resolve(detectTampering(context?.pullRequest)),
+    Promise.resolve(detectTampering(context?.pr ?? context?.pullRequest)),
     Promise.resolve(detectDrift(context)),
   ]);
 

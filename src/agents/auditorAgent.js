@@ -13,34 +13,53 @@ import { invokeRovoModel } from './model.js';
  */
 export async function runAuditorAgent(claims, context) {
   // TODO(Tayyab): Implement Rovo-backed semantic diff/test auditing via invokeRovoModel.
+  const pr = context?.pr ?? context?.pullRequest;
   await invokeRovoModel({
     role: 'auditor',
     prompt: 'Evaluate whether PR diff and tests verify each claim.',
     payload: {
       claimCount: claims.length,
-      prUrl: context?.pullRequest?.url,
+      prUrl: pr?.url,
     },
   });
 
-  const prUrl = context?.pullRequest?.url || '';
-  const hasPr = Boolean(context?.pullRequest);
+  const prUrl = pr?.url || '';
+  const hasPr = Boolean(pr);
 
-  return claims.map((claim, index) => ({
-    id: claim.id,
-    text: claim.text,
-    verdict: hasPr && index === 0 ? 'Verified' : 'Unverified',
-    evidence: hasPr
-      ? [
+  return claims.map((claim, index) => {
+    if (claim.specDefect) {
+      return {
+        id: claim.id,
+        text: claim.text,
+        verdict: 'Spec-Defect',
+        evidence: [
           {
-            type: 'pr',
-            url: prUrl,
-            note:
-              index === 0
-                ? 'Stub auditor matched PR changes to primary requirement'
-                : 'Stub auditor requires deeper Rovo inspection for this claim',
+            type: 'jira',
+            url: context?.issue?.url || '',
+            note: 'Acceptance criterion contradicts another criterion in the specification',
           },
-        ]
-      : [],
-    skepticNote: '',
-  }));
+        ],
+        skepticNote: '',
+      };
+    }
+
+    return {
+      id: claim.id,
+      text: claim.text,
+      verdict: hasPr && index === 0 ? 'Verified' : 'Unverified',
+      evidence: hasPr
+        ? [
+            {
+              type: 'pr',
+              url: prUrl,
+              note:
+                index === 0
+                  ? 'Stub auditor matched PR changes to primary requirement'
+                  : 'Stub auditor requires deeper Rovo inspection for this claim',
+            },
+          ]
+        : [],
+      skepticNote: '',
+    };
+  });
 }
