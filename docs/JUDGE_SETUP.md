@@ -43,7 +43,7 @@ npm test
    ```bash
    forge install
    ```
-   Select your target site and confirm all requested scopes (`read:jira-work`, `write:jira-work`, `read:confluence-content.all`, `write:confluence-content`, `read:repository:bitbucket`, `storage:app`).
+   Select your target site and confirm all requested scopes (`read:jira-work`, `write:jira-work`, `read:confluence-content.all`, `write:confluence-content`, `storage:app`) and external fetch egress (`api.bitbucket.org`).
 
 ## 3. Configure an Empty Atlassian Site
 

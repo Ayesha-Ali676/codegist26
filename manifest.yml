@@ -1,11 +1,11 @@
 # Owned by Ayesha — request changes, do not edit directly.
 app:
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  id: ari:cloud:ecosystem::app/fc6701bb-a8aa-4386-af06-1ebe1d549fd5
   runtime:
     name: nodejs22.x
   rovo:
     tag: verdict
-    description: "Verifies Jira Done claims against Confluence specs and Bitbucket PRs."
+    description: Verifies Jira Done claims against Confluence specs and Bitbucket PRs.
     keywords:
       - verification
       - qa
@@ -32,13 +32,15 @@ modules:
   jira:workflowValidator:
     - key: verdict-done-gate
       name: Verdict Done Gate
-      description: "Blocks transition to Done unless Verdict verifies acceptance criteria and finds no tampering."
+      description: "Blocks transition to Done unless Verdict verifies acceptance
+        criteria and finds no tampering."
       function: done-gate-fn
 
   rovo:agent:
     - key: verdict-agent
       name: Verdict Auditor
-      description: "Checks whether a Jira issue marked Done is genuinely verified against its Confluence spec and Bitbucket PR."
+      description: "Checks whether a Jira issue marked Done is genuinely verified
+        against its Confluence spec and Bitbucket PR."
       prompt: |
         You are Verdict Auditor, an engineering verification assistant.
         When asked to verify a Jira issue, check its requirements against the linked Confluence
@@ -64,7 +66,7 @@ modules:
       name: Run Verdict Verification
       description: "Queues an asynchronous Verdict verification run for a Jira issue and returns a runId."
       function: rovo-run-verdict-fn
-      actionVerb: POST
+      actionVerb: TRIGGER
       inputs:
         issueKey:
           title: Jira Issue Key
@@ -88,7 +90,7 @@ modules:
       name: Write Confluence Evidence Ledger
       description: "Publishes or updates the Confluence evidence ledger page for a verified Jira issue."
       function: rovo-write-ledger-fn
-      actionVerb: POST
+      actionVerb: CREATE
       inputs:
         issueKey:
           title: Jira Issue Key
@@ -98,9 +100,10 @@ modules:
 
     - key: verify-before-done-tool
       name: verify_before_done
-      description: "Pre-flight check for external coding agents to verify a Jira issue's requirements against its PR and spec before claiming Done."
-      function: mcp-verify-before-done-fn
-      actionVerb: POST
+      description: "Pre-flight check for external coding agents to verify a Jira
+        issue's requirements against its PR and spec before claiming Done."
+      function: mcp-verify-fn
+      actionVerb: TRIGGER
       inputs:
         issueKey:
           title: Jira Issue Key
@@ -122,7 +125,6 @@ modules:
     - key: verdict-queue-consumer
       queue: verdict-verify-queue
       function: queue-consumer-fn
-      timeoutSeconds: 600
 
   function:
     - key: resolver-fn
@@ -131,7 +133,7 @@ modules:
       handler: index.queueConsumer
     - key: done-gate-fn
       handler: index.doneGate
-    - key: mcp-verify-before-done-fn
+    - key: mcp-verify-fn
       handler: index.verifyBeforeDone
     - key: rovo-run-verdict-fn
       handler: index.rovoRunVerdict
@@ -150,5 +152,8 @@ permissions:
     - write:jira-work
     - read:confluence-content.all
     - write:confluence-content
-    - read:repository:bitbucket
     - storage:app
+  external:
+    fetch:
+      backend:
+        - address: api.bitbucket.org
