@@ -1,13 +1,34 @@
+# Dependencies & build outputs
 node_modules/
 static/panel/node_modules/
 static/panel/build/
 static/panel/dist/
-.env
-.env.local
 coverage/
 *.log
+
+# Environment & secrets (never commit real env files, keys, or tokens)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.token
+*credentials*
+*secret*
+
+# OS files
 .DS_Store
 Thumbs.db
+
+# Local IDE & AI agent tool folders
 .agents/
+.claude/
+.codex/
+.cursor/
 .gemini/
+.github/
+.mcp.json
 .vscode/
