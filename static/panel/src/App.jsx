@@ -77,6 +77,7 @@ export function App() {
   const handleScenarioChange = (next) => {
     setMockScenario(next);
     setScenario(next);
+    getAppContext().then((ctx) => setIssueKey(ctx.issueKey));
   };
 
   let content;
@@ -124,6 +125,12 @@ export function App() {
                   <option value="pass">Pass (PROJ-10)</option>
                   <option value="specdefect">Spec-Defect (PROJ-19)</option>
                   <option value="empty">Empty State</option>
+                  <optgroup label="Failure cases">
+                    <option value="runerror">Run fails (error)</option>
+                    <option value="stuck">Run hangs (timeout)</option>
+                    <option value="loadfail">Load fails</option>
+                    <option value="ledgerfail">Ledger publish fails</option>
+                  </optgroup>
                 </select>
               </label>
             )}

@@ -54,9 +54,21 @@ let mockRunningRunId = null;
 let mockReadyAt = 0;
 let mockSettings = { ...DEFAULT_SETTINGS };
 
+// MOCK timings: long enough to see loading / running / publishing states.
+const MOCK_LOAD_MS = 500;
+const MOCK_RUN_MS = 3500;
+const MOCK_LEDGER_MS = 1200;
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 /**
  * Sets the active fixture scenario when running with MOCK=true.
- * @param {'contradicted' | 'pass' | 'specdefect' | 'empty'} scenario
+ * Fixture scenarios: 'contradicted' | 'pass' | 'specdefect' | 'empty'.
+ * Failure scenarios (show the contradicted fixture first):
+ *   'runerror' — a new run ends with status "error"
+ *   'stuck'    — a new run never finishes (use ?pollTimeout=10 to see the timeout quickly)
+ *   'loadfail' — loading the latest verdict throws
+ *   'ledgerfail' — writing the evidence ledger throws
  */
 export function setMockScenario(scenario) {
   activeMockScenario = scenario;
@@ -159,9 +171,9 @@ export async function openExternal(url) {
  */
 export async function runVerdict(issueKey, prUrl) {
   if (MOCK) {
-    // TODO(Shiza): Keep mock polling delay realistic for UI animation testing.
+    await sleep(300);
     mockRunningRunId = `run-mock-${Date.now().toString().slice(-4)}`;
-    mockReadyAt = Date.now() + 700;
+    mockReadyAt = Date.now() + MOCK_RUN_MS;
     return {
       issueKey: issueKey || 'PROJ-12',
       runId: mockRunningRunId,
@@ -177,30 +189,43 @@ export async function runVerdict(issueKey, prUrl) {
  */
 export async function getVerdict(issueKey, runId) {
   if (MOCK) {
-    if (activeMockScenario === 'empty') {
-      return null;
+    const scenario = activeMockScenario;
+    const base = MOCK_FIXTURES[scenario] || contradictedFixture;
+    const isActiveRun = Boolean(runId) && runId === mockRunningRunId;
+
+    if (!isActiveRun) {
+      // Initial load of the latest stored verdict.
+      await sleep(MOCK_LOAD_MS);
+      if (scenario === 'loadfail') {
+        throw new Error('Mock: the getVerdict resolver could not be reached (HTTP 503).');
+      }
+      return scenario === 'empty' ? null : { ...base };
     }
 
-    if (runId && runId === mockRunningRunId && Date.now() < mockReadyAt) {
+    const empty = {
+      issueKey: base.issueKey,
+      runId,
+      overallConfidence: 0,
+      gate: 'warn',
+      claims: [],
+      tamperFlags: [],
+      driftFlags: [],
+      specDefects: [],
+    };
+
+    if (scenario === 'stuck' || Date.now() < mockReadyAt) {
+      return { ...empty, status: 'running' };
+    }
+    if (scenario === 'runerror') {
+      const error = 'Mock: Rovo model call timed out after 3 retries';
       return {
-        issueKey: issueKey || 'PROJ-12',
-        runId,
-        status: 'running',
-        overallConfidence: 0,
-        gate: 'warn',
-        claims: [],
-        tamperFlags: [],
-        driftFlags: [],
-        specDefects: [],
+        ...empty,
+        status: 'error',
+        error,
+        specDefects: [`Pipeline execution error: ${error}`],
       };
     }
-
-    const base = MOCK_FIXTURES[activeMockScenario] || contradictedFixture;
-    return {
-      ...base,
-      issueKey: issueKey || base.issueKey,
-      runId: runId || base.runId,
-    };
+    return { ...base, runId };
   }
 
   return invoke('getVerdict', { issueKey, runId });
@@ -211,6 +236,10 @@ export async function getVerdict(issueKey, runId) {
  */
 export async function writeLedger(issueKey) {
   if (MOCK) {
+    await sleep(MOCK_LEDGER_MS);
+    if (activeMockScenario === 'ledgerfail') {
+      throw new Error('Mock: Confluence returned 403 — space ENG is not writable by the app.');
+    }
     return {
       pageId: 'mock-ledger-9901',
       title: `Verdict Ledger — ${issueKey || 'PROJ-12'}`,

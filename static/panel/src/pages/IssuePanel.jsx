@@ -1,128 +1,269 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { getVerdict, runVerdict, writeLedger } from '../api.js';
 import VerdictPanel from '../components/VerdictPanel.jsx';
-import { EmptyState, ErrorState, LoadingState } from '../components/States.jsx';
+import Alert from '../components/Alert.jsx';
+import { EmptyState, ErrorState, LoadingState, RunningState } from '../components/States.jsx';
 
-const POLL_INTERVAL_MS = 1200;
+const POLL_INTERVAL_MS = 2000;
+
+// Stop waiting after 2 minutes. Dev server only: ?pollTimeout=<seconds> shortens it for testing.
+const devPollTimeout =
+  import.meta.env.DEV && typeof window !== 'undefined'
+    ? Number(new URLSearchParams(window.location.search).get('pollTimeout')) * 1000
+    : 0;
+const POLL_TIMEOUT_MS = devPollTimeout > 0 ? devPollTimeout : 120000;
+
+function messageOf(err, fallback) {
+  return (err && typeof err.message === 'string' && err.message) || fallback;
+}
 
 /**
- * Jira Issue Panel page. Polls getVerdict until status is "done" or "error".
+ * Jira Issue Panel page.
+ *
+ * Flow: load the latest verdict → (Run) queue a run → poll getVerdict every 2s until the run
+ * is done or errors, giving up after 2 minutes. A failed run, timeout or ledger error is shown
+ * as a banner above the last good verdict instead of replacing it.
  * OWNER: Shiza
  */
 export default function IssuePanel({ issueKey = 'PROJ-12', scenarioKey = '' }) {
-  const [verdict, setVerdict] = useState(null);
+  const [verdict, setVerdict] = useState(null); // last completed ("done") verdict
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(''); // initial load failed, nothing to show
   const [running, setRunning] = useState(false);
-  const [error, setError] = useState('');
+  const [notice, setNotice] = useState(null); // { kind: 'runError' | 'timeout' | 'ledgerError', message, runId? }
   const [ledgerResult, setLedgerResult] = useState(null);
   const [writingLedger, setWritingLedger] = useState(false);
-  const pollRef = useRef(null);
 
-  const stopPolling = () => {
-    if (pollRef.current) {
-      clearInterval(pollRef.current);
-      pollRef.current = null;
-    }
-  };
+  // Each poll loop gets a token; bumping it cancels the loop (new run, unmount, issue change).
+  const pollToken = useRef(0);
 
-  const loadLatest = async () => {
+  const stopPolling = useCallback(() => {
+    pollToken.current += 1;
+  }, []);
+
+  const poll = useCallback(
+    (runId) => {
+      const token = ++pollToken.current;
+      const deadline = Date.now() + POLL_TIMEOUT_MS;
+      setRunning(true);
+
+      // setTimeout chain (not setInterval) so a slow request never overlaps the next one.
+      const tick = async () => {
+        if (token !== pollToken.current) {
+          return;
+        }
+        try {
+          const next = await getVerdict(issueKey, runId);
+          if (token !== pollToken.current) {
+            return;
+          }
+          if (next?.status === 'done') {
+            setVerdict(next);
+            setRunning(false);
+            return;
+          }
+          if (next?.status === 'error') {
+            setRunning(false);
+            setNotice({
+              kind: 'runError',
+              message: next.error || next.specDefects?.[0] || 'The verification run failed.',
+            });
+            return;
+          }
+          if (Date.now() >= deadline) {
+            setRunning(false);
+            setNotice({ kind: 'timeout', runId });
+            return;
+          }
+          setTimeout(tick, POLL_INTERVAL_MS);
+        } catch (err) {
+          if (token !== pollToken.current) {
+            return;
+          }
+          setRunning(false);
+          setNotice({
+            kind: 'runError',
+            message: messageOf(err, 'Lost contact while checking the run.'),
+          });
+        }
+      };
+
+      setTimeout(tick, POLL_INTERVAL_MS);
+    },
+    [issueKey]
+  );
+
+  const loadLatest = useCallback(async () => {
+    stopPolling();
     setLoading(true);
-    setError('');
+    setLoadError('');
+    setNotice(null);
+    setLedgerResult(null);
+    setRunning(false);
     try {
       const latest = await getVerdict(issueKey);
-      setVerdict(latest);
       if (latest?.status === 'running') {
-        startPolling(latest.runId);
+        setVerdict(null);
+        poll(latest.runId);
+      } else if (latest?.status === 'error') {
+        setVerdict(null);
+        setNotice({
+          kind: 'runError',
+          message: latest.error || latest.specDefects?.[0] || 'The last verification run failed.',
+        });
+      } else {
+        setVerdict(latest || null);
       }
     } catch (err) {
-      setError(err?.message || 'Unable to load Verdict.');
+      setVerdict(null);
+      setLoadError(messageOf(err, 'Unable to load Verdict.'));
     } finally {
       setLoading(false);
     }
-  };
-
-  const startPolling = (runId) => {
-    stopPolling();
-    setRunning(true);
-    pollRef.current = setInterval(async () => {
-      try {
-        const next = await getVerdict(issueKey, runId);
-        if (!next || next.status === 'running') {
-          return;
-        }
-        stopPolling();
-        setRunning(false);
-        setVerdict(next);
-        if (next.status === 'error') {
-          setError(next.specDefects?.[0] || 'Verification job ended in error.');
-        }
-      } catch (err) {
-        stopPolling();
-        setRunning(false);
-        setError(err?.message || 'Failed while polling Verdict status.');
-      }
-    }, POLL_INTERVAL_MS);
-  };
+  }, [issueKey, poll, stopPolling]);
 
   useEffect(() => {
     loadLatest();
     return stopPolling;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [issueKey, scenarioKey]);
+    // scenarioKey only changes in MOCK mode, to reload when the fixture switcher changes.
+  }, [loadLatest, stopPolling, scenarioKey]);
 
   const handleRun = async () => {
-    setError('');
+    stopPolling();
+    setNotice(null);
     setLedgerResult(null);
+    setLoadError('');
     setRunning(true);
     try {
       const queued = await runVerdict(issueKey);
-      startPolling(queued.runId);
+      if (!queued?.runId) {
+        throw new Error('The backend did not return a run id.');
+      }
+      poll(queued.runId);
     } catch (err) {
       setRunning(false);
-      setError(err?.message || 'Could not queue verification.');
+      setNotice({ kind: 'runError', message: messageOf(err, 'Could not start verification.') });
+    }
+  };
+
+  const handleKeepWaiting = () => {
+    const runId = notice?.runId;
+    setNotice(null);
+    if (runId) {
+      poll(runId);
     }
   };
 
   const handleWriteLedger = async () => {
+    setNotice(null);
     setWritingLedger(true);
     try {
-      const res = await writeLedger(issueKey);
-      setLedgerResult(res);
+      setLedgerResult(await writeLedger(issueKey));
     } catch (err) {
-      setError(err?.message || 'Failed to publish Confluence ledger.');
+      setNotice({
+        kind: 'ledgerError',
+        message: messageOf(err, 'Could not publish the Confluence ledger.'),
+      });
     } finally {
       setWritingLedger(false);
     }
   };
 
   if (loading) {
-    return <LoadingState message={`Loading Verdict for ${issueKey}...`} />;
+    return <LoadingState issueKey={issueKey} />;
   }
 
-  if (error) {
-    return <ErrorState message={error} onRetry={handleRun} />;
+  if (running) {
+    return <RunningState issueKey={issueKey} />;
   }
 
-  if (running && (!verdict || verdict.status === 'running')) {
+  if (loadError) {
+    return <ErrorState message={loadError} onRetry={loadLatest} />;
+  }
+
+  const noticeBanner = notice && (
+    <NoticeBanner
+      notice={notice}
+      hasPrevious={Boolean(verdict)}
+      onRun={handleRun}
+      onKeepWaiting={handleKeepWaiting}
+      onRetryLedger={handleWriteLedger}
+    />
+  );
+
+  if (!verdict) {
     return (
-      <LoadingState
-        message={`Queued async verification for ${issueKey}. Checking Jira, Confluence, and Bitbucket PR...`}
-      />
+      <div className="verdict-stack">
+        {noticeBanner}
+        <EmptyState issueKey={issueKey} onRun={handleRun} disabled={running} />
+      </div>
     );
   }
 
-  if (!verdict) {
-    return <EmptyState issueKey={issueKey} onRun={handleRun} disabled={running} />;
+  return (
+    <div className="verdict-stack">
+      {noticeBanner}
+      <VerdictPanel
+        verdict={verdict}
+        onRun={handleRun}
+        onWriteLedger={handleWriteLedger}
+        isRunning={running}
+        isWritingLedger={writingLedger}
+        ledgerResult={ledgerResult}
+      />
+    </div>
+  );
+}
+
+function NoticeBanner({ notice, hasPrevious, onRun, onKeepWaiting, onRetryLedger }) {
+  const previousNote = hasPrevious ? ' The result below is from the previous run.' : '';
+  if (notice.kind === 'timeout') {
+    return (
+      <Alert
+        tone="info"
+        icon="clock"
+        title="This is taking longer than expected"
+        actions={
+          <>
+            <button
+              type="button"
+              className="verdict-btn verdict-btn-primary"
+              onClick={onKeepWaiting}
+            >
+              Keep waiting
+            </button>
+            <button type="button" className="verdict-btn" onClick={onRun}>
+              Start a new run
+            </button>
+          </>
+        }
+      >
+        The run is still going after 2 minutes and may still finish on its own.
+        {previousNote}
+      </Alert>
+    );
   }
 
+  const isLedger = notice.kind === 'ledgerError';
   return (
-    <VerdictPanel
-      verdict={verdict}
-      onRun={handleRun}
-      onWriteLedger={handleWriteLedger}
-      isRunning={running}
-      isWritingLedger={writingLedger}
-      ledgerResult={ledgerResult}
-    />
+    <Alert
+      tone="danger"
+      icon="errorCircle"
+      urgent
+      title={isLedger ? "Couldn't publish the evidence ledger" : 'Verification failed'}
+      actions={
+        <button type="button" className="verdict-btn" onClick={isLedger ? onRetryLedger : onRun}>
+          {isLedger ? 'Try again' : 'Run again'}
+        </button>
+      }
+    >
+      {isLedger
+        ? 'The verdict is unchanged; the ledger page could not be written.'
+        : `This run did not finish.${previousNote}`}
+      <details className="verdict-details">
+        <summary>Technical details</summary>
+        <code>{notice.message}</code>
+      </details>
+    </Alert>
   );
 }

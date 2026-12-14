@@ -283,6 +283,125 @@
   font-weight: var(--weight-medium);
 }
 
+/* ---------- Alert extras (actions, details) ---------- */
+.verdict-alert__content {
+  flex: 1;
+  min-width: 0;
+}
+
+.verdict-alert__actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-top: var(--space-2);
+}
+
+.verdict-details {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  text-align: left;
+  max-width: 100%;
+}
+
+.verdict-details summary {
+  cursor: pointer;
+}
+
+.verdict-details code {
+  display: block;
+  margin-top: var(--space-1);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Running ---------- */
+.verdict-running {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.verdict-running__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.verdict-running__spinner {
+  display: inline-flex;
+  color: var(--brand-primary);
+}
+
+.verdict-checklist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.verdict-checklist__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.verdict-checklist__item svg {
+  color: var(--text-muted);
+}
+
+/* ---------- Empty & full-panel error ---------- */
+.verdict-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+}
+
+.verdict-empty__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: var(--space-1);
+  border-radius: 50%;
+  background: var(--alert-info-bg);
+  color: var(--alert-info-text);
+}
+
+.verdict-error__icon {
+  background: var(--verdict-contradicted-bg);
+  color: var(--verdict-contradicted-text);
+}
+
+.verdict-empty__text {
+  max-width: 440px;
+  margin: 0 0 var(--space-2);
+}
+
+/* Read by screen readers, invisible on screen */
+.verdict-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* ---------- Narrow Jira issue panel (~350-420px) ---------- */
 @media (max-width: 480px) {
   .verdict-shell {
