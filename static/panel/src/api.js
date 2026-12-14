@@ -22,7 +22,15 @@ function isForgeEnvironment() {
   return Boolean(window.__bridge || window.parent !== window);
 }
 
+// Dev server only: ?mock=1 forces MOCK even inside an iframe (to preview Jira-sized frames).
+// import.meta.env.DEV is false in production builds, so this can never switch on in Jira.
+const devForceMock =
+  import.meta.env.DEV &&
+  typeof window !== 'undefined' &&
+  new URLSearchParams(window.location.search).get('mock') === '1';
+
 export const MOCK =
+  devForceMock ||
   import.meta.env.VITE_VERDICT_MOCK === 'true' ||
   (import.meta.env.VITE_VERDICT_MOCK !== 'false' && !isForgeEnvironment());
 
@@ -109,6 +117,41 @@ export async function enableJiraTheme() {
  */
 export function setMockColorMode(mode) {
   document.documentElement.setAttribute('data-color-mode', mode);
+}
+
+/**
+ * Returns the URL if it is an absolute http(s) link, otherwise null.
+ * Evidence URLs come from PRs, Jira and Confluence, so anything else (javascript:, data:) is dropped.
+ * @param {unknown} url
+ */
+export function safeHttpUrl(url) {
+  if (typeof url !== 'string' || url.trim() === '') {
+    return null;
+  }
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Opens a link in a new tab. Inside Jira, Custom UI iframes cannot open tabs themselves,
+ * so this goes through router.open() (Jira shows its own "leaving Atlassian" prompt for
+ * external sites).
+ */
+export async function openExternal(url) {
+  const safe = safeHttpUrl(url);
+  if (!safe) {
+    return;
+  }
+  if (MOCK) {
+    window.open(safe, '_blank', 'noopener,noreferrer');
+    return;
+  }
+  const { router } = await loadBridge();
+  await router.open(safe);
 }
 
 /**

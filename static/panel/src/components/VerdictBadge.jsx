@@ -13,9 +13,10 @@ const VERDICT_MODIFIERS = {
  * Unknown values fall back to the Unverified style.
  * OWNER: Shiza
  *
- * @param {{ verdict: string, size?: 'md' | 'lg', subtle?: boolean }} props
+ * @param {{ verdict: string, size?: 'md' | 'lg', subtle?: boolean, count?: number }} props
+ *   `count` prefixes the label, e.g. "2 Verified".
  */
-export default function VerdictBadge({ verdict, size = 'md', subtle = false }) {
+export default function VerdictBadge({ verdict, size = 'md', subtle = false, count }) {
   const known = Object.prototype.hasOwnProperty.call(VERDICT_MODIFIERS, verdict);
   const key = known ? verdict : 'Unverified';
   const classes = [
@@ -30,6 +31,7 @@ export default function VerdictBadge({ verdict, size = 'md', subtle = false }) {
   return (
     <span className={classes}>
       <Icon name={VERDICT_ICONS[key]} size={size === 'lg' ? 16 : 14} strokeWidth={2} />
+      {typeof count === 'number' ? `${count} ` : ''}
       {known ? verdict : verdict || 'Unverified'}
     </span>
   );

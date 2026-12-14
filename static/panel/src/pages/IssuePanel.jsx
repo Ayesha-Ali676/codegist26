@@ -15,6 +15,7 @@ export default function IssuePanel({ issueKey = 'PROJ-12', scenarioKey = '' }) {
   const [running, setRunning] = useState(false);
   const [error, setError] = useState('');
   const [ledgerResult, setLedgerResult] = useState(null);
+  const [writingLedger, setWritingLedger] = useState(false);
   const pollRef = useRef(null);
 
   const stopPolling = () => {
@@ -83,11 +84,14 @@ export default function IssuePanel({ issueKey = 'PROJ-12', scenarioKey = '' }) {
   };
 
   const handleWriteLedger = async () => {
+    setWritingLedger(true);
     try {
       const res = await writeLedger(issueKey);
       setLedgerResult(res);
     } catch (err) {
       setError(err?.message || 'Failed to publish Confluence ledger.');
+    } finally {
+      setWritingLedger(false);
     }
   };
 
@@ -117,6 +121,7 @@ export default function IssuePanel({ issueKey = 'PROJ-12', scenarioKey = '' }) {
       onRun={handleRun}
       onWriteLedger={handleWriteLedger}
       isRunning={running}
+      isWritingLedger={writingLedger}
       ledgerResult={ledgerResult}
     />
   );

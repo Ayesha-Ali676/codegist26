@@ -1,32 +1,31 @@
 import React from 'react';
+import Alert from './Alert.jsx';
 
 /**
- * Highlights contradictory or ambiguous specification criteria (Spec-Defects).
+ * Purple notice for contradictory or ambiguous acceptance criteria (Spec-Defects).
  * OWNER: Shiza
  */
 export default function SpecDefectNotice({ specDefects = [] }) {
-  if (specDefects.length === 0) {
+  if (!specDefects.length) {
     return null;
   }
 
   return (
-    <div
-      style={{
-        background: 'var(--verdict-specdefect-bg)',
-        border: '1px solid var(--verdict-specdefect-border)',
-        color: 'var(--verdict-specdefect-text)',
-        borderRadius: 'var(--radius-md)',
-        padding: 'var(--space-3)',
-      }}
+    <Alert
+      tone="specdefect"
+      icon="triangle"
+      title={
+        specDefects.length === 1
+          ? 'Specification defect'
+          : `Specification defects (${specDefects.length})`
+      }
     >
-      <div style={{ fontWeight: 700, marginBottom: '4px' }}>
-        Specification Defects Detected ({specDefects.length})
-      </div>
-      <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '13px' }}>
+      The acceptance criteria can't all be met as written. Fix the spec before judging the work:
+      <ul>
         {specDefects.map((defect, idx) => (
           <li key={`defect-${idx}`}>{defect}</li>
         ))}
       </ul>
-    </div>
+    </Alert>
   );
 }

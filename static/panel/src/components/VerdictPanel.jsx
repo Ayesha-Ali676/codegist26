@@ -1,11 +1,44 @@
 import React from 'react';
 import ConfidenceMeter from './ConfidenceMeter.jsx';
 import TamperBanner from './TamperBanner.jsx';
+import DriftNotice from './DriftNotice.jsx';
 import SpecDefectNotice from './SpecDefectNotice.jsx';
 import ClaimList from './ClaimList.jsx';
+import VerdictBadge from './VerdictBadge.jsx';
+import Alert from './Alert.jsx';
+import ExternalLink from './ExternalLink.jsx';
+import Icon from './Icon.jsx';
+
+const GATE_COPY = {
+  pass: {
+    icon: 'checkCircle',
+    headline: 'Ready for Done',
+    subline: 'The evidence supports marking this issue Done.',
+  },
+  warn: {
+    icon: 'errorCircle',
+    headline: 'Needs review',
+    subline: "Some criteria aren't backed by evidence yet. Check them before marking Done.",
+  },
+  block: {
+    icon: 'cross',
+    headline: 'Not ready for Done',
+    subline: 'Verdict found problems that should stop this issue from being marked Done.',
+  },
+};
+
+const TALLY_ORDER = ['Contradicted', 'Spec-Defect', 'Unverified', 'Verified'];
+
+function tallyClaims(claims = []) {
+  const counts = {};
+  claims.forEach((c) => {
+    counts[c.verdict] = (counts[c.verdict] || 0) + 1;
+  });
+  return TALLY_ORDER.filter((v) => counts[v]).map((v) => ({ verdict: v, count: counts[v] }));
+}
 
 /**
- * Main Verdict results container combining confidence, alerts, claims, and ledger export.
+ * Main Verdict result: gate headline, confidence, alerts, claims and ledger export.
  * OWNER: Shiza
  */
 export default function VerdictPanel({
@@ -13,54 +46,91 @@ export default function VerdictPanel({
   onRun,
   onWriteLedger,
   isRunning,
+  isWritingLedger = false,
   ledgerResult,
 }) {
+  const gate = GATE_COPY[verdict.gate] ? verdict.gate : 'warn';
+  const copy = GATE_COPY[gate];
+  const tally = tallyClaims(verdict.claims);
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-      <div className="verdict-card">
-        <div className="verdict-row">
+    <div className="verdict-stack">
+      <section
+        className={`verdict-card verdict-summary verdict-summary--${gate}`}
+        aria-labelledby="verdict-headline"
+      >
+        <div className="verdict-summary__top">
           <div>
-            <div style={{ fontSize: '16px', fontWeight: 700 }}>
-              Verdict · {verdict.issueKey}
+            <div className="verdict-summary__meta">
+              <span className="verdict-label">Verdict · {verdict.issueKey}</span>
             </div>
-            <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-              Run <code>{verdict.runId}</code>
-            </div>
+            <h2
+              id="verdict-headline"
+              className={`verdict-summary__headline verdict-summary__headline--${gate}`}
+            >
+              <Icon name={copy.icon} size={20} strokeWidth={2} />
+              {copy.headline}
+            </h2>
+            <p className="verdict-summary__subline">{copy.subline}</p>
           </div>
-          <ConfidenceMeter confidence={verdict.overallConfidence} gate={verdict.gate} />
-          <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+          <span className={`verdict-gate verdict-gate--${gate}`} title="Done-gate decision">
+            Gate: {gate}
+          </span>
+        </div>
+
+        {tally.length > 0 && (
+          <div className="verdict-tally" aria-label="Claims by verdict">
+            {tally.map(({ verdict: v, count }) => (
+              <VerdictBadge key={v} verdict={v} count={count} subtle />
+            ))}
+          </div>
+        )}
+
+        <div className="verdict-summary__body">
+          <ConfidenceMeter confidence={verdict.overallConfidence} gate={gate} />
+          <div className="verdict-summary__actions">
             <button
               type="button"
               className="verdict-btn"
-              onClick={onWriteLedger}
-              disabled={isRunning}
+              onClick={onRun}
+              disabled={isRunning || isWritingLedger}
             >
-              Write Evidence Ledger
+              <Icon name={isRunning ? 'spinner' : 'refresh'} size={14} />
+              {isRunning ? 'Running…' : 'Re-run'}
             </button>
             <button
               type="button"
               className="verdict-btn verdict-btn-primary"
-              onClick={onRun}
-              disabled={isRunning}
+              onClick={onWriteLedger}
+              disabled={isRunning || isWritingLedger}
             >
-              {isRunning ? 'Running...' : 'Re-run Verdict'}
+              <Icon name={isWritingLedger ? 'spinner' : 'document'} size={14} />
+              {isWritingLedger ? 'Publishing…' : 'Write evidence ledger'}
             </button>
           </div>
         </div>
 
-        {ledgerResult?.url && (
-          <div style={{ marginTop: 'var(--space-2)', fontSize: '12px', color: 'var(--gate-pass)' }}>
-            Evidence ledger published:{' '}
-            <a href={ledgerResult.url} target="_blank" rel="noreferrer">
-              {ledgerResult.title}
-            </a>
-          </div>
-        )}
-      </div>
+        <div className="verdict-caption">
+          Run <code>{verdict.runId}</code>
+        </div>
+      </section>
 
-      <TamperBanner tamperFlags={verdict.tamperFlags} driftFlags={verdict.driftFlags} />
+      {ledgerResult && (
+        <Alert tone="success" icon="checkCircle" title="Evidence ledger published">
+          {ledgerResult.url ? (
+            <ExternalLink href={ledgerResult.url}>
+              {ledgerResult.title || 'Open ledger page'}
+            </ExternalLink>
+          ) : (
+            ledgerResult.title
+          )}
+        </Alert>
+      )}
+
+      <TamperBanner tamperFlags={verdict.tamperFlags} />
+      <DriftNotice driftFlags={verdict.driftFlags} />
       <SpecDefectNotice specDefects={verdict.specDefects} />
-      <ClaimList claims={verdict.claims} />
+      <ClaimList key={verdict.runId} claims={verdict.claims} />
     </div>
   );
 }

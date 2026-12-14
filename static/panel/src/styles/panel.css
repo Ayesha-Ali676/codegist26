@@ -1,0 +1,326 @@
+/* Verdict issue-panel component styles (OWNER: Shiza). Tokens live in tokens.css. */
+
+/* ---------- Summary header ---------- */
+.verdict-summary {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-top: calc(var(--space-4) + 4px);
+}
+
+/* Gate-coloured accent strip along the top of the summary card */
+.verdict-summary::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4px;
+  background: var(--summary-accent, var(--border-default));
+}
+
+.verdict-summary--pass {
+  --summary-accent: var(--gate-pass);
+}
+
+.verdict-summary--warn {
+  --summary-accent: var(--gate-warn);
+}
+
+.verdict-summary--block {
+  --summary-accent: var(--gate-block);
+}
+
+.verdict-summary__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.verdict-summary__headline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  line-height: 1.2;
+}
+
+.verdict-summary__headline--pass {
+  color: var(--gate-pass-text);
+}
+
+.verdict-summary__headline--warn {
+  color: var(--gate-warn-text);
+}
+
+.verdict-summary__headline--block {
+  color: var(--gate-block-text);
+}
+
+.verdict-summary__subline {
+  margin: var(--space-1) 0 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.verdict-summary__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.verdict-summary__body {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.verdict-summary__actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+/* ---------- Confidence meter ---------- */
+.verdict-confidence {
+  flex: 1 1 220px;
+  min-width: 180px;
+}
+
+.verdict-confidence__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: 6px;
+}
+
+.verdict-confidence__value {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.verdict-confidence__value--pass {
+  color: var(--gate-pass-text);
+}
+
+.verdict-confidence__value--warn {
+  color: var(--gate-warn-text);
+}
+
+.verdict-confidence__value--block {
+  color: var(--gate-block-text);
+}
+
+/* ---------- Verdict tally (counts per outcome) ---------- */
+.verdict-tally {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.verdict-tally__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.verdict-tally__count {
+  font-weight: var(--weight-bold);
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Claim list ---------- */
+.verdict-claims__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.verdict-claim {
+  border: 1px solid var(--border-default);
+  border-left: 4px solid var(--claim-accent, var(--border-strong));
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+}
+
+.verdict-claim--verified {
+  --claim-accent: var(--verdict-verified-solid);
+}
+
+.verdict-claim--unverified {
+  --claim-accent: var(--verdict-unverified-solid);
+}
+
+.verdict-claim--contradicted {
+  --claim-accent: var(--verdict-contradicted-solid);
+}
+
+.verdict-claim--specdefect {
+  --claim-accent: var(--verdict-specdefect-solid);
+}
+
+.verdict-claim__toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.verdict-claim__toggle:hover {
+  background: var(--bg-hover);
+}
+
+.verdict-claim__chevron {
+  flex: none;
+  margin-top: 2px;
+  color: var(--text-muted);
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.verdict-claim__chevron--open {
+  transform: rotate(90deg);
+}
+
+.verdict-claim__id {
+  flex: none;
+  margin-top: 1px;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.verdict-claim__text {
+  flex: 1;
+  min-width: 0;
+  font-weight: var(--weight-semibold);
+}
+
+.verdict-claim__badge {
+  flex: none;
+}
+
+.verdict-claim__detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0 var(--space-3) var(--space-3) calc(var(--space-3) + 24px);
+}
+
+/* ---------- Skeptic note ---------- */
+.verdict-skeptic {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.verdict-skeptic__icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--text-muted);
+}
+
+/* ---------- Evidence ---------- */
+.verdict-evidence {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.verdict-evidence__item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: 13px;
+}
+
+.verdict-evidence__chip {
+  flex: none;
+  margin-top: 1px;
+  min-width: 72px;
+}
+
+.verdict-evidence__note {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.verdict-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+  font-weight: var(--weight-medium);
+}
+
+/* ---------- Narrow Jira issue panel (~350-420px) ---------- */
+@media (max-width: 480px) {
+  .verdict-shell {
+    padding: var(--space-2);
+  }
+
+  .verdict-summary__actions {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .verdict-summary__actions .verdict-btn {
+    flex: 1;
+  }
+
+  .verdict-claim__toggle {
+    flex-wrap: wrap;
+  }
+
+  .verdict-claim__badge {
+    margin-left: calc(var(--space-2) + 16px);
+  }
+
+  .verdict-claim__detail {
+    padding-left: var(--space-3);
+  }
+
+  .verdict-evidence__item {
+    flex-wrap: wrap;
+  }
+
+  .verdict-evidence__chip {
+    min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .verdict-claim__chevron {
+    transition: none;
+  }
+}

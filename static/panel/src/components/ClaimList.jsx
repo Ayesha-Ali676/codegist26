@@ -1,56 +1,103 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import VerdictBadge from './VerdictBadge.jsx';
 import ClaimDetail from './ClaimDetail.jsx';
+import Icon from './Icon.jsx';
+
+// Problems first; Array.prototype.sort is stable, so ticket order is kept within a group.
+const SEVERITY = { Contradicted: 0, 'Spec-Defect': 1, Unverified: 2, Verified: 3 };
+const AUTO_OPEN = new Set(['Contradicted', 'Spec-Defect']);
+const MODIFIERS = {
+  Verified: 'verified',
+  Unverified: 'unverified',
+  Contradicted: 'contradicted',
+  'Spec-Defect': 'specdefect',
+};
+
+function severityOf(claim) {
+  return SEVERITY[claim.verdict] ?? SEVERITY.Unverified;
+}
 
 /**
- * Interactive list of acceptance-criteria claims and their individual verdicts.
+ * Acceptance-criteria claims, most severe first. Contradicted and Spec-Defect claims start open.
+ * Remount (key on runId) to reset the open state for a new run.
  * OWNER: Shiza
  */
 export default function ClaimList({ claims = [] }) {
-  const [expandedId, setExpandedId] = useState(claims[0]?.id || null);
+  const sorted = useMemo(() => [...claims].sort((a, b) => severityOf(a) - severityOf(b)), [claims]);
+  const [openIds, setOpenIds] = useState(
+    () => new Set(claims.filter((c) => AUTO_OPEN.has(c.verdict)).map((c) => c.id))
+  );
 
-  if (claims.length === 0) {
+  if (sorted.length === 0) {
     return (
-      <div style={{ color: 'var(--text-muted)', fontSize: '13px' }}>
-        No acceptance criteria claims were extracted for this run.
+      <div className="verdict-card verdict-body-secondary">
+        No acceptance criteria were found for this issue, so there was nothing to verify.
       </div>
     );
   }
 
+  const allOpen = sorted.every((c) => openIds.has(c.id));
+
+  const toggle = (id) => {
+    setOpenIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
+
+  const toggleAll = () => {
+    setOpenIds(allOpen ? new Set() : new Set(sorted.map((c) => c.id)));
+  };
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-      {claims.map((claim) => {
-        const isExpanded = expandedId === claim.id;
+    <section className="verdict-stack-sm" aria-labelledby="verdict-claims-heading">
+      <div className="verdict-claims__header">
+        <h3 className="verdict-heading" id="verdict-claims-heading">
+          Acceptance criteria ({sorted.length})
+        </h3>
+        <button type="button" className="verdict-btn verdict-btn-subtle" onClick={toggleAll}>
+          {allOpen ? 'Collapse all' : 'Expand all'}
+        </button>
+      </div>
+
+      {sorted.map((claim) => {
+        const isOpen = openIds.has(claim.id);
+        const modifier = MODIFIERS[claim.verdict] || 'unverified';
+        const detailId = `verdict-claim-${claim.id}-detail`;
+
         return (
-          <div key={claim.id} className="verdict-card" style={{ padding: 'var(--space-3)' }}>
-            <div
-              className="verdict-row"
-              style={{ cursor: 'pointer' }}
-              onClick={() => setExpandedId(isExpanded ? null : claim.id)}
+          <article key={claim.id} className={`verdict-claim verdict-claim--${modifier}`}>
+            <button
+              type="button"
+              className="verdict-claim__toggle"
+              aria-expanded={isOpen}
+              aria-controls={detailId}
+              onClick={() => toggle(claim.id)}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1 }}>
-                <span
-                  style={{
-                    fontFamily: 'var(--font-mono)',
-                    fontSize: '12px',
-                    color: 'var(--text-muted)',
-                  }}
-                >
-                  {claim.id}
-                </span>
-                <span style={{ fontWeight: 600 }}>{claim.text}</span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span
+                className={`verdict-claim__chevron${isOpen ? ' verdict-claim__chevron--open' : ''}`}
+              >
+                <Icon name="chevronRight" />
+              </span>
+              <span className="verdict-claim__id">{claim.id}</span>
+              <span className="verdict-claim__text">{claim.text}</span>
+              <span className="verdict-claim__badge">
                 <VerdictBadge verdict={claim.verdict} />
-                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                  {isExpanded ? '▲' : '▼'}
-                </span>
+              </span>
+            </button>
+            {isOpen && (
+              <div id={detailId}>
+                <ClaimDetail claim={claim} />
               </div>
-            </div>
-            {isExpanded && <ClaimDetail claim={claim} />}
-          </div>
+            )}
+          </article>
         );
       })}
-    </div>
+    </section>
   );
 }

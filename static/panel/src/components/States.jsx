@@ -20,7 +20,12 @@ export function EmptyState({ issueKey, onRun, disabled }) {
       <div style={{ color: 'var(--text-secondary)', fontSize: '13px', marginBottom: '12px' }}>
         Check whether acceptance criteria, PR diffs, and tests match before marking Done.
       </div>
-      <button type="button" className="verdict-btn verdict-btn-primary" onClick={onRun} disabled={disabled}>
+      <button
+        type="button"
+        className="verdict-btn verdict-btn-primary"
+        onClick={onRun}
+        disabled={disabled}
+      >
         Run Verdict
       </button>
     </div>
