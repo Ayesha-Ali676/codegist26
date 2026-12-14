@@ -1,50 +1,36 @@
 import React from 'react';
+import Icon, { VERDICT_ICONS } from './Icon.jsx';
 
-const BADGE_STYLES = {
-  Verified: {
-    background: 'var(--verdict-verified-bg)',
-    color: 'var(--verdict-verified-text)',
-    borderColor: 'var(--verdict-verified-border)',
-  },
-  Unverified: {
-    background: 'var(--verdict-unverified-bg)',
-    color: 'var(--verdict-unverified-text)',
-    borderColor: 'var(--verdict-unverified-border)',
-  },
-  Contradicted: {
-    background: 'var(--verdict-contradicted-bg)',
-    color: 'var(--verdict-contradicted-text)',
-    borderColor: 'var(--verdict-contradicted-border)',
-  },
-  'Spec-Defect': {
-    background: 'var(--verdict-specdefect-bg)',
-    color: 'var(--verdict-specdefect-text)',
-    borderColor: 'var(--verdict-specdefect-border)',
-  },
+const VERDICT_MODIFIERS = {
+  Verified: 'verified',
+  Unverified: 'unverified',
+  Contradicted: 'contradicted',
+  'Spec-Defect': 'specdefect',
 };
 
 /**
- * Distinct colour-coded badge for the four Verdict claim outcomes.
+ * Distinct colour + icon badge for the four Verdict claim outcomes.
+ * Unknown values fall back to the Unverified style.
  * OWNER: Shiza
+ *
+ * @param {{ verdict: string, size?: 'md' | 'lg', subtle?: boolean }} props
  */
-export default function VerdictBadge({ verdict }) {
-  const style = BADGE_STYLES[verdict] || BADGE_STYLES.Unverified;
+export default function VerdictBadge({ verdict, size = 'md', subtle = false }) {
+  const known = Object.prototype.hasOwnProperty.call(VERDICT_MODIFIERS, verdict);
+  const key = known ? verdict : 'Unverified';
+  const classes = [
+    'verdict-badge',
+    `verdict-badge--${VERDICT_MODIFIERS[key]}`,
+    size === 'lg' ? 'verdict-badge-lg' : '',
+    subtle ? 'verdict-badge-subtle' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
-    <span
-      style={{
-        ...style,
-        display: 'inline-flex',
-        alignItems: 'center',
-        padding: '2px 10px',
-        borderRadius: 'var(--radius-pill)',
-        border: `1px solid ${style.borderColor}`,
-        fontSize: '12px',
-        fontWeight: 700,
-        whiteSpace: 'nowrap',
-      }}
-    >
-      {verdict}
+    <span className={classes}>
+      <Icon name={VERDICT_ICONS[key]} size={size === 'lg' ? 16 : 14} strokeWidth={2} />
+      {known ? verdict : verdict || 'Unverified'}
     </span>
   );
 }

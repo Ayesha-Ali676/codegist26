@@ -16,8 +16,11 @@ coverage/
 *.pfx
 *.crt
 *.token
-*credentials*
-*secret*
+*.secret
+credentials.json
+secrets.json
+secrets.yml
+secrets.yaml
 
 # OS files
 .DS_Store
@@ -29,6 +32,6 @@ Thumbs.db
 .codex/
 .cursor/
 .gemini/
-.github/
+.github/skills/
 .mcp.json
 .vscode/

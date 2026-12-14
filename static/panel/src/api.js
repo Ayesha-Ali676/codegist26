@@ -4,7 +4,6 @@
  * OWNER: Shiza
  */
 
-import { invoke, view } from '@forge/bridge';
 import passFixture from '../../../src/shared/fixtures/verdict.pass.json';
 import contradictedFixture from '../../../src/shared/fixtures/verdict.contradicted.json';
 import specDefectFixture from '../../../src/shared/fixtures/verdict.specdefect.json';
@@ -26,6 +25,21 @@ function isForgeEnvironment() {
 export const MOCK =
   import.meta.env.VITE_VERDICT_MOCK === 'true' ||
   (import.meta.env.VITE_VERDICT_MOCK !== 'false' && !isForgeEnvironment());
+
+// @forge/bridge throws on import when window.__bridge is missing (i.e. outside Jira),
+// so it is loaded lazily and only on the non-mock path.
+let bridgePromise = null;
+function loadBridge() {
+  if (!bridgePromise) {
+    bridgePromise = import('@forge/bridge');
+  }
+  return bridgePromise;
+}
+
+async function invoke(functionKey, payload) {
+  const bridge = await loadBridge();
+  return bridge.invoke(functionKey, payload);
+}
 
 let activeMockScenario = 'contradicted';
 let mockRunningRunId = null;
@@ -57,6 +71,7 @@ export async function getAppContext() {
   }
 
   try {
+    const { view } = await loadBridge();
     const ctx = await view.getContext();
     return {
       moduleKey: ctx?.moduleKey || 'verdict-issue-panel',
@@ -68,6 +83,32 @@ export async function getAppContext() {
       issueKey: 'PROJ-12',
     };
   }
+}
+
+/**
+ * Turns on Jira theming so the app follows the user's light/dark Jira theme.
+ * Jira then sets <html data-color-mode="light|dark">, which tokens.css keys off.
+ * No-op in MOCK mode (use setMockColorMode instead).
+ */
+export async function enableJiraTheme() {
+  if (MOCK) {
+    return false;
+  }
+  try {
+    const { view } = await loadBridge();
+    await view.theme.enable();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * MOCK only: forces light or dark mode the same way Jira does.
+ * @param {'light' | 'dark'} mode
+ */
+export function setMockColorMode(mode) {
+  document.documentElement.setAttribute('data-color-mode', mode);
 }
 
 /**
