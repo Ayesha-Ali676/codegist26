@@ -1,0 +1,52 @@
+[
+  {
+    "id": "c1",
+    "text": "Account is locked for 15 minutes after 5 consecutive failed login attempts.",
+    "source": "jira",
+    "sourceRef": "PROJ-12 AC-1",
+    "testable": true,
+    "specDefect": "Contradicts c4 in Confluence Authentication Spec §3.2.",
+    "conflictsWith": [
+      "c4"
+    ]
+  },
+  {
+    "id": "c2",
+    "text": "Audit log entry containing userId and timestamp is recorded on each failed login attempt.",
+    "source": "jira",
+    "sourceRef": "PROJ-12 AC-2",
+    "testable": true,
+    "specDefect": null,
+    "conflictsWith": []
+  },
+  {
+    "id": "c3",
+    "text": "Login error responses must be fast.",
+    "source": "jira",
+    "sourceRef": "PROJ-12 AC-3",
+    "testable": false,
+    "specDefect": "Ambiguous requirement: 'fast' has no measurable latency threshold.",
+    "conflictsWith": []
+  },
+  {
+    "id": "c4",
+    "text": "Accounts remain unlocked regardless of failed login attempts.",
+    "source": "confluence",
+    "sourceRef": "Authentication Spec §3.2",
+    "testable": true,
+    "specDefect": "Contradicts c1 in PROJ-12 AC-1.",
+    "conflictsWith": [
+      "c1"
+    ]
+  },
+  {
+    "id": "c5",
+    "text": "Failed login audit events are retained for 90 days.",
+    "source": "confluence",
+    "sourceRef": "Authentication Spec §3.3",
+    "testable": true,
+    "specDefect": null,
+    "conflictsWith": []
+  }
+]
+

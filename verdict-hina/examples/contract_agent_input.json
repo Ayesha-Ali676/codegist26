@@ -1,0 +1,19 @@
+{
+  "issueKey": "PROJ-12",
+  "summary": "Enforce account lockout and audit logging on failed logins",
+  "description": "Users must be protected against brute-force password guessing, and login failures should feel responsive.",
+  "acceptanceCriteria": [
+    "Lock account for 15 minutes after 5 consecutive failed login attempts.",
+    "Write an audit log entry containing userId and timestamp on each failed attempt.",
+    "Error responses must be fast."
+  ],
+  "confluenceSpec": "Authentication Spec §3.2: Accounts remain unlocked regardless of failed login attempts to avoid support tickets. §3.3: Failed login audit events are retained for 90 days.",
+  "prDiff": "diff --git a/tests/test_auth.py b/tests/test_auth.py (ignored by Contract Agent)",
+  "commits": [
+    {
+      "sha": "abc123",
+      "message": "Adjust login tests"
+    }
+  ]
+}
+

@@ -1,0 +1,29 @@
+{
+  "issueKey": "PROJ-12",
+  "runId": "run-001",
+  "status": "done",
+  "overallConfidence": 0.62,
+  "gate": "warn",
+  "claims": [
+    {
+      "id": "c1",
+      "text": "Login fails after 5 wrong attempts",
+      "verdict": "Contradicted",
+      "evidence": [
+        {
+          "type": "pr",
+          "url": "https://example.com/pr/12",
+          "note": "Test removed"
+        }
+      ],
+      "skepticNote": "Test assertion was weakened in the same PR"
+    }
+  ],
+  "tamperFlags": [
+    "tests modified in same PR"
+  ],
+  "specDefects": [
+    "Criterion 2 contradicts criterion 4"
+  ]
+}
+

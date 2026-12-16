@@ -1,0 +1,28 @@
+{
+  "claims": [
+    {
+      "id": "c1",
+      "text": "Login fails after 5 wrong attempts",
+      "source": "jira",
+      "sourceRef": "PROJ-12 AC-1",
+      "testable": true,
+      "specDefect": null,
+      "conflictsWith": []
+    },
+    {
+      "id": "c2",
+      "text": "Account remains unlocked after unlimited login retries",
+      "source": "confluence",
+      "sourceRef": "Auth Spec Criterion 4",
+      "testable": true,
+      "specDefect": "Contradicts criterion c1 on lockout behavior",
+      "conflictsWith": [
+        "c1"
+      ]
+    }
+  ],
+  "specDefects": [
+    "Criterion 2 contradicts criterion 4"
+  ]
+}
+

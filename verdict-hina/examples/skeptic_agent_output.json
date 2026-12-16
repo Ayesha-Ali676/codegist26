@@ -1,0 +1,42 @@
+{
+  "issueKey": "PROJ-12",
+  "runId": "run-001",
+  "status": "done",
+  "overallConfidence": 0.0,
+  "gate": "block",
+  "claims": [
+    {
+      "id": "c1",
+      "text": "Login fails after 5 wrong attempts",
+      "verdict": "Contradicted",
+      "evidence": [
+        {
+          "type": "test",
+          "url": "https://bitbucket.org/team/repo/pull-requests/12",
+          "note": "test_lockout in tests/test_auth.py passed"
+        }
+      ],
+      "skepticNote": "Challenged Verified verdict: Assertions in 'tests/test_auth.py' were replaced with looser checks (such as truthiness/non-null or broad Exception matching). (https://bitbucket.org/team/repo/pull-requests/12)"
+    },
+    {
+      "id": "c2",
+      "text": "Audit log records userId on failed login",
+      "verdict": "Unverified",
+      "evidence": [],
+      "skepticNote": "Challenged unsupported Verified verdict: no supporting implementation or test evidence was provided."
+    },
+    {
+      "id": "c3",
+      "text": "Account remains unlocked regardless of failed login attempts",
+      "verdict": "Spec-Defect",
+      "evidence": [],
+      "skepticNote": "Criterion 2 contradicts criterion 4 Conflicts with requirement(s): c1."
+    }
+  ],
+  "tamperFlags": [
+    "test assertion weakened in tests/test_auth.py"
+  ],
+  "specDefects": [
+    "Criterion 2 contradicts criterion 4"
+  ]
+}

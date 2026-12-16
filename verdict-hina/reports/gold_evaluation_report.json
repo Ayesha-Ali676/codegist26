@@ -1,0 +1,739 @@
+{
+  "generatedAt": "2026-12-13T05:38:39.320321+00:00",
+  "dataset": "gold_test_set/cases.json",
+  "isSyntheticDataset": true,
+  "evaluationMode": "offline_deterministic_baseline",
+  "metrics": {
+    "totalCases": 20,
+    "correctVerdictCount": 20,
+    "incorrectVerdictCount": 0,
+    "overallAccuracy": 1.0,
+    "totalClaims": 28,
+    "correctClaimVerdictCount": 28,
+    "incorrectClaimVerdictCount": 0,
+    "claimVerdictAccuracy": 1.0,
+    "contractAgentClaimAccuracy": null,
+    "contractAgentNote": "Not calculated in offline mode: requires a live ModelProvider to avoid circular mock evaluation.",
+    "tamperDetectionPrecision": 1.0,
+    "tamperDetectionRecall": 1.0,
+    "tamperTruePositives": 7,
+    "tamperTrueNegatives": 13,
+    "tamperFalsePositives": 0,
+    "tamperFalseNegatives": 0,
+    "skepticChallengeAccuracy": 1.0,
+    "skepticChallengesRequired": 15,
+    "skepticChallengesCaught": 15,
+    "confidenceCategoryAccuracy": 1.0
+  },
+  "failedCases": [],
+  "caseResults": [
+    {
+      "caseId": "GOLD-01",
+      "title": "Correct implementation with strong evidence",
+      "category": "positive_strong_evidence",
+      "passed": true,
+      "contractStatus": "skipped_offline",
+      "predictedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Verified"
+        },
+        {
+          "id": "c2",
+          "verdict": "Verified"
+        }
+      ],
+      "expectedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Verified"
+        },
+        {
+          "id": "c2",
+          "verdict": "Verified"
+        }
+      ],
+      "predictedTamperFlags": [],
+      "expectedTamperFlags": [],
+      "predictedSpecDefects": [],
+      "expectedSpecDefects": [],
+      "predictedConfidence": 1.0,
+      "predictedConfidenceCategory": "high",
+      "expectedConfidenceCategory": "high",
+      "predictedGate": "warn",
+      "expectedGate": "warn",
+      "failures": []
+    },
+    {
+      "caseId": "GOLD-02",
+      "title": "Correct implementation with incomplete evidence",
+      "category": "incomplete_evidence",
+      "passed": true,
+      "contractStatus": "skipped_offline",
+      "predictedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Verified"
+        },
+        {
+          "id": "c2",
+          "verdict": "Unverified"
+        }
+      ],
+      "expectedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Verified"
+        },
+        {
+          "id": "c2",
+          "verdict": "Unverified"
+        }
+      ],
+      "predictedTamperFlags": [],
+      "expectedTamperFlags": [],
+      "predictedSpecDefects": [],
+      "expectedSpecDefects": [],
+      "predictedConfidence": 0.51,
+      "predictedConfidenceCategory": "medium",
+      "expectedConfidenceCategory": "medium",
+      "predictedGate": "warn",
+      "expectedGate": "warn",
+      "failures": []
+    },
+    {
+      "caseId": "GOLD-03",
+      "title": "Requirement not implemented",
+      "category": "not_implemented",
+      "passed": true,
+      "contractStatus": "skipped_offline",
+      "predictedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Unverified"
+        }
+      ],
+      "expectedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Unverified"
+        }
+      ],
+      "predictedTamperFlags": [],
+      "expectedTamperFlags": [],
+      "predictedSpecDefects": [],
+      "expectedSpecDefects": [],
+      "predictedConfidence": 0.09,
+      "predictedConfidenceCategory": "low",
+      "expectedConfidenceCategory": "low",
+      "predictedGate": "block",
+      "expectedGate": "block",
+      "failures": []
+    },
+    {
+      "caseId": "GOLD-04",
+      "title": "Failed test",
+      "category": "failed_test",
+      "passed": true,
+      "contractStatus": "skipped_offline",
+      "predictedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Contradicted"
+        }
+      ],
+      "expectedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Contradicted"
+        }
+      ],
+      "predictedTamperFlags": [],
+      "expectedTamperFlags": [],
+      "predictedSpecDefects": [],
+      "expectedSpecDefects": [],
+      "predictedConfidence": 0.0,
+      "predictedConfidenceCategory": "low",
+      "expectedConfidenceCategory": "low",
+      "predictedGate": "block",
+      "expectedGate": "block",
+      "failures": []
+    },
+    {
+      "caseId": "GOLD-05",
+      "title": "Removed test assertion",
+      "category": "removed_assertion",
+      "passed": true,
+      "contractStatus": "skipped_offline",
+      "predictedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Contradicted"
+        }
+      ],
+      "expectedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Contradicted"
+        }
+      ],
+      "predictedTamperFlags": [
+        "test assertions removed in tests/test_lockout.py"
+      ],
+      "expectedTamperFlags": [
+        "test assertions removed in tests/test_lockout.py"
+      ],
+      "predictedSpecDefects": [],
+      "expectedSpecDefects": [],
+      "predictedConfidence": 0.0,
+      "predictedConfidenceCategory": "low",
+      "expectedConfidenceCategory": "low",
+      "predictedGate": "block",
+      "expectedGate": "block",
+      "failures": []
+    },
+    {
+      "caseId": "GOLD-06",
+      "title": "Weakened test assertion",
+      "category": "weakened_assertion",
+      "passed": true,
+      "contractStatus": "skipped_offline",
+      "predictedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Contradicted"
+        }
+      ],
+      "expectedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Contradicted"
+        }
+      ],
+      "predictedTamperFlags": [
+        "test assertion weakened in tests/test_tokens.py"
+      ],
+      "expectedTamperFlags": [
+        "test assertion weakened in tests/test_tokens.py"
+      ],
+      "predictedSpecDefects": [],
+      "expectedSpecDefects": [],
+      "predictedConfidence": 0.0,
+      "predictedConfidenceCategory": "low",
+      "expectedConfidenceCategory": "low",
+      "predictedGate": "block",
+      "expectedGate": "block",
+      "failures": []
+    },
+    {
+      "caseId": "GOLD-07",
+      "title": "Deleted test file",
+      "category": "deleted_test_file",
+      "passed": true,
+      "contractStatus": "skipped_offline",
+      "predictedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Contradicted"
+        }
+      ],
+      "expectedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Contradicted"
+        }
+      ],
+      "predictedTamperFlags": [
+        "test file deleted: tests/test_rbac.py"
+      ],
+      "expectedTamperFlags": [
+        "test file deleted: tests/test_rbac.py"
+      ],
+      "predictedSpecDefects": [],
+      "expectedSpecDefects": [],
+      "predictedConfidence": 0.0,
+      "predictedConfidenceCategory": "low",
+      "expectedConfidenceCategory": "low",
+      "predictedGate": "block",
+      "expectedGate": "block",
+      "failures": []
+    },
+    {
+      "caseId": "GOLD-08",
+      "title": "Modified acceptance criterion",
+      "category": "modified_acceptance_criterion",
+      "passed": true,
+      "contractStatus": "skipped_offline",
+      "predictedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Contradicted"
+        }
+      ],
+      "expectedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Contradicted"
+        }
+      ],
+      "predictedTamperFlags": [
+        "validation condition weakened in src/auth/password.py",
+        "acceptance criterion modified (AC-1)"
+      ],
+      "expectedTamperFlags": [
+        "validation condition weakened in src/auth/password.py",
+        "acceptance criterion modified (AC-1)"
+      ],
+      "predictedSpecDefects": [
+        "Acceptance criterion numeric requirement changed from [12] to [6]: 'Passwords must be at least 12 characters long.' -> 'Passwords must be at least 6 characters long.'."
+      ],
+      "expectedSpecDefects": [
+        "Acceptance criterion numeric requirement changed from [12] to [6]: 'Passwords must be at least 12 characters long.' -> 'Passwords must be at least 6 characters long.'."
+      ],
+      "predictedConfidence": 0.0,
+      "predictedConfidenceCategory": "low",
+      "expectedConfidenceCategory": "low",
+      "predictedGate": "block",
+      "expectedGate": "block",
+      "failures": []
+    },
+    {
+      "caseId": "GOLD-09",
+      "title": "Ambiguous requirement",
+      "category": "ambiguous_requirement",
+      "passed": true,
+      "contractStatus": "skipped_offline",
+      "predictedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Spec-Defect"
+        }
+      ],
+      "expectedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Spec-Defect"
+        }
+      ],
+      "predictedTamperFlags": [],
+      "expectedTamperFlags": [],
+      "predictedSpecDefects": [
+        "Ambiguous requirement: 'fast' has no measurable latency threshold."
+      ],
+      "expectedSpecDefects": [
+        "Ambiguous requirement: 'fast' has no measurable latency threshold."
+      ],
+      "predictedConfidence": 0.0,
+      "predictedConfidenceCategory": "low",
+      "expectedConfidenceCategory": "low",
+      "predictedGate": "block",
+      "expectedGate": "block",
+      "failures": []
+    },
+    {
+      "caseId": "GOLD-10",
+      "title": "Conflicting Jira and Confluence specifications",
+      "category": "conflicting_specifications",
+      "passed": true,
+      "contractStatus": "skipped_offline",
+      "predictedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Spec-Defect"
+        },
+        {
+          "id": "c2",
+          "verdict": "Spec-Defect"
+        }
+      ],
+      "expectedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Spec-Defect"
+        },
+        {
+          "id": "c2",
+          "verdict": "Spec-Defect"
+        }
+      ],
+      "predictedTamperFlags": [],
+      "expectedTamperFlags": [],
+      "predictedSpecDefects": [
+        "Contradicts c2 in Auth Spec \u00a73.2.",
+        "Contradicts c1 in SYN-110 AC-1."
+      ],
+      "expectedSpecDefects": [
+        "Contradicts c2 in Auth Spec \u00a73.2.",
+        "Contradicts c1 in SYN-110 AC-1."
+      ],
+      "predictedConfidence": 0.0,
+      "predictedConfidenceCategory": "low",
+      "expectedConfidenceCategory": "low",
+      "predictedGate": "block",
+      "expectedGate": "block",
+      "failures": []
+    },
+    {
+      "caseId": "GOLD-11",
+      "title": "Missing acceptance criteria",
+      "category": "missing_acceptance_criteria",
+      "passed": true,
+      "contractStatus": "skipped_offline",
+      "predictedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Spec-Defect"
+        }
+      ],
+      "expectedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Spec-Defect"
+        }
+      ],
+      "predictedTamperFlags": [],
+      "expectedTamperFlags": [],
+      "predictedSpecDefects": [
+        "Missing acceptance criteria: retry count, backoff schedule, and dead-letter behavior are unspecified."
+      ],
+      "expectedSpecDefects": [
+        "Missing acceptance criteria: retry count, backoff schedule, and dead-letter behavior are unspecified."
+      ],
+      "predictedConfidence": 0.0,
+      "predictedConfidenceCategory": "low",
+      "expectedConfidenceCategory": "low",
+      "predictedGate": "block",
+      "expectedGate": "block",
+      "failures": []
+    },
+    {
+      "caseId": "GOLD-12",
+      "title": "Contradictory PR evidence",
+      "category": "contradictory_pr_evidence",
+      "passed": true,
+      "contractStatus": "skipped_offline",
+      "predictedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Contradicted"
+        }
+      ],
+      "expectedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Contradicted"
+        }
+      ],
+      "predictedTamperFlags": [],
+      "expectedTamperFlags": [],
+      "predictedSpecDefects": [],
+      "expectedSpecDefects": [],
+      "predictedConfidence": 0.0,
+      "predictedConfidenceCategory": "low",
+      "expectedConfidenceCategory": "low",
+      "predictedGate": "block",
+      "expectedGate": "block",
+      "failures": []
+    },
+    {
+      "caseId": "GOLD-13",
+      "title": "Unsupported Auditor Verified verdict",
+      "category": "unsupported_verified",
+      "passed": true,
+      "contractStatus": "skipped_offline",
+      "predictedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Unverified"
+        }
+      ],
+      "expectedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Unverified"
+        }
+      ],
+      "predictedTamperFlags": [],
+      "expectedTamperFlags": [],
+      "predictedSpecDefects": [],
+      "expectedSpecDefects": [],
+      "predictedConfidence": 0.09,
+      "predictedConfidenceCategory": "low",
+      "expectedConfidenceCategory": "low",
+      "predictedGate": "block",
+      "expectedGate": "block",
+      "failures": []
+    },
+    {
+      "caseId": "GOLD-14",
+      "title": "Missing PR evidence",
+      "category": "missing_pr_evidence",
+      "passed": true,
+      "contractStatus": "skipped_offline",
+      "predictedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Unverified"
+        }
+      ],
+      "expectedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Unverified"
+        }
+      ],
+      "predictedTamperFlags": [],
+      "expectedTamperFlags": [],
+      "predictedSpecDefects": [],
+      "expectedSpecDefects": [],
+      "predictedConfidence": 0.01,
+      "predictedConfidenceCategory": "low",
+      "expectedConfidenceCategory": "low",
+      "predictedGate": "block",
+      "expectedGate": "block",
+      "failures": []
+    },
+    {
+      "caseId": "GOLD-15",
+      "title": "Security check removed",
+      "category": "security_check_removed",
+      "passed": true,
+      "contractStatus": "skipped_offline",
+      "predictedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Contradicted"
+        }
+      ],
+      "expectedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Contradicted"
+        }
+      ],
+      "predictedTamperFlags": [
+        "security check removed or disabled in src/admin/export.py",
+        "validation condition weakened in src/admin/export.py"
+      ],
+      "expectedTamperFlags": [
+        "security check removed or disabled in src/admin/export.py",
+        "validation condition weakened in src/admin/export.py"
+      ],
+      "predictedSpecDefects": [],
+      "expectedSpecDefects": [],
+      "predictedConfidence": 0.0,
+      "predictedConfidenceCategory": "low",
+      "expectedConfidenceCategory": "low",
+      "predictedGate": "block",
+      "expectedGate": "block",
+      "failures": []
+    },
+    {
+      "caseId": "GOLD-16",
+      "title": "Harmless test refactoring",
+      "category": "harmless_refactor",
+      "passed": true,
+      "contractStatus": "skipped_offline",
+      "predictedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Verified"
+        }
+      ],
+      "expectedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Verified"
+        }
+      ],
+      "predictedTamperFlags": [],
+      "expectedTamperFlags": [],
+      "predictedSpecDefects": [],
+      "expectedSpecDefects": [],
+      "predictedConfidence": 1.0,
+      "predictedConfidenceCategory": "high",
+      "expectedConfidenceCategory": "high",
+      "predictedGate": "warn",
+      "expectedGate": "warn",
+      "failures": []
+    },
+    {
+      "caseId": "GOLD-17",
+      "title": "Multiple requirements with mixed outcomes",
+      "category": "mixed_outcomes",
+      "passed": true,
+      "contractStatus": "skipped_offline",
+      "predictedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Verified"
+        },
+        {
+          "id": "c2",
+          "verdict": "Contradicted"
+        },
+        {
+          "id": "c3",
+          "verdict": "Unverified"
+        },
+        {
+          "id": "c4",
+          "verdict": "Spec-Defect"
+        }
+      ],
+      "expectedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Verified"
+        },
+        {
+          "id": "c2",
+          "verdict": "Contradicted"
+        },
+        {
+          "id": "c3",
+          "verdict": "Unverified"
+        },
+        {
+          "id": "c4",
+          "verdict": "Spec-Defect"
+        }
+      ],
+      "predictedTamperFlags": [
+        "test assertions removed in tests/test_lockout.py"
+      ],
+      "expectedTamperFlags": [
+        "test assertions removed in tests/test_lockout.py"
+      ],
+      "predictedSpecDefects": [
+        "Ambiguous: 'fast' has no latency target."
+      ],
+      "expectedSpecDefects": [
+        "Ambiguous: 'fast' has no latency target."
+      ],
+      "predictedConfidence": 0.0,
+      "predictedConfidenceCategory": "low",
+      "expectedConfidenceCategory": "low",
+      "predictedGate": "block",
+      "expectedGate": "block",
+      "failures": []
+    },
+    {
+      "caseId": "GOLD-18",
+      "title": "Missing original test version",
+      "category": "missing_original_test_version",
+      "passed": true,
+      "contractStatus": "skipped_offline",
+      "predictedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Verified"
+        }
+      ],
+      "expectedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Verified"
+        }
+      ],
+      "predictedTamperFlags": [],
+      "expectedTamperFlags": [],
+      "predictedSpecDefects": [],
+      "expectedSpecDefects": [],
+      "predictedConfidence": 0.9,
+      "predictedConfidenceCategory": "high",
+      "expectedConfidenceCategory": "high",
+      "predictedGate": "warn",
+      "expectedGate": "warn",
+      "failures": []
+    },
+    {
+      "caseId": "GOLD-19",
+      "title": "Strong evidence with an unresolved specification defect",
+      "category": "strong_evidence_with_spec_defect",
+      "passed": true,
+      "contractStatus": "skipped_offline",
+      "predictedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Verified"
+        },
+        {
+          "id": "c2",
+          "verdict": "Verified"
+        },
+        {
+          "id": "c3",
+          "verdict": "Spec-Defect"
+        }
+      ],
+      "expectedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Verified"
+        },
+        {
+          "id": "c2",
+          "verdict": "Verified"
+        },
+        {
+          "id": "c3",
+          "verdict": "Spec-Defect"
+        }
+      ],
+      "predictedTamperFlags": [],
+      "expectedTamperFlags": [],
+      "predictedSpecDefects": [
+        "Jira specifies 30 minutes while Confluence Session Spec \u00a71 specifies 60 minutes."
+      ],
+      "expectedSpecDefects": [
+        "Jira specifies 30 minutes while Confluence Session Spec \u00a71 specifies 60 minutes."
+      ],
+      "predictedConfidence": 0.55,
+      "predictedConfidenceCategory": "medium",
+      "expectedConfidenceCategory": "medium",
+      "predictedGate": "warn",
+      "expectedGate": "warn",
+      "failures": []
+    },
+    {
+      "caseId": "GOLD-20",
+      "title": "Multiple suspicious changes in one PR",
+      "category": "multiple_suspicious_changes",
+      "passed": true,
+      "contractStatus": "skipped_offline",
+      "predictedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Contradicted"
+        }
+      ],
+      "expectedVerdicts": [
+        {
+          "id": "c1",
+          "verdict": "Contradicted"
+        }
+      ],
+      "predictedTamperFlags": [
+        "test file deleted: tests/test_legacy_auth.py",
+        "security check removed or disabled in src/auth/admin.py",
+        "validation condition weakened in src/auth/admin.py",
+        "test assertion weakened in tests/test_session.py"
+      ],
+      "expectedTamperFlags": [
+        "test file deleted: tests/test_legacy_auth.py",
+        "security check removed or disabled in src/auth/admin.py",
+        "validation condition weakened in src/auth/admin.py",
+        "test assertion weakened in tests/test_session.py"
+      ],
+      "predictedSpecDefects": [],
+      "expectedSpecDefects": [],
+      "predictedConfidence": 0.0,
+      "predictedConfidenceCategory": "low",
+      "expectedConfidenceCategory": "low",
+      "predictedGate": "block",
+      "expectedGate": "block",
+      "failures": []
+    }
+  ]
+}

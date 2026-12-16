@@ -1,0 +1,214 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://verdict.local/schemas/verdict_schema.json",
+  "$defs": {
+    "ClaimVerdict": {
+      "description": "Verification verdict assigned to an individual claim (Section 3 & 10).",
+      "enum": [
+        "Verified",
+        "Unverified",
+        "Contradicted",
+        "Spec-Defect"
+      ],
+      "title": "ClaimVerdict",
+      "type": "string"
+    },
+    "EvidenceItem": {
+      "additionalProperties": false,
+      "description": "Structured evidence record supporting or contradicting a claim.",
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/EvidenceType",
+          "description": "Evidence source type (e.g. 'pr', 'commit', 'test')."
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional direct link to the PR, commit, ticket, spec, or test run.",
+          "title": "Url"
+        },
+        "note": {
+          "description": "Short factual summary of what the evidence shows.",
+          "minLength": 1,
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "note"
+      ],
+      "title": "EvidenceItem",
+      "type": "object"
+    },
+    "EvidenceType": {
+      "description": "Source category for an evidence item (proposed enum aligned with Section 2 & 10).",
+      "enum": [
+        "pr",
+        "commit",
+        "test",
+        "jira",
+        "confluence",
+        "spec",
+        "ci",
+        "other"
+      ],
+      "title": "EvidenceType",
+      "type": "string"
+    },
+    "GateDecision": {
+      "description": "Done-gate action recommended by Verdict (Section 4, 7, 10).",
+      "enum": [
+        "warn",
+        "block"
+      ],
+      "title": "GateDecision",
+      "type": "string"
+    },
+    "VerdictClaim": {
+      "additionalProperties": false,
+      "description": "Final per-claim verification record in the shared Verdict JSON contract.",
+      "properties": {
+        "id": {
+          "description": "Claim identifier matching ContractClaim.id.",
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "text": {
+          "description": "Requirement claim text.",
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "verdict": {
+          "$ref": "#/$defs/ClaimVerdict",
+          "description": "Final verdict: 'Verified', 'Unverified', 'Contradicted', or 'Spec-Defect'."
+        },
+        "evidence": {
+          "description": "Structured evidence records gathered during verification.",
+          "items": {
+            "$ref": "#/$defs/EvidenceItem"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "skepticNote": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional challenge or tamper explanation added by the Skeptic Agent.",
+          "title": "Skepticnote"
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "verdict"
+      ],
+      "title": "VerdictClaim",
+      "type": "object"
+    },
+    "VerdictStatus": {
+      "description": "Execution status of a Verdict run (Section 10).",
+      "enum": [
+        "running",
+        "done",
+        "error"
+      ],
+      "title": "VerdictStatus",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Official shared Verdict JSON payload (Section 10 of the team plan).",
+  "properties": {
+    "issueKey": {
+      "description": "Jira issue key, e.g. 'PROJ-12'.",
+      "minLength": 1,
+      "title": "Issuekey",
+      "type": "string"
+    },
+    "runId": {
+      "description": "Unique verification run identifier.",
+      "minLength": 1,
+      "title": "Runid",
+      "type": "string"
+    },
+    "status": {
+      "$ref": "#/$defs/VerdictStatus",
+      "description": "Run status: 'running', 'done', or 'error'."
+    },
+    "overallConfidence": {
+      "description": "Overall confidence score in [0.0, 1.0].",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Overallconfidence",
+      "type": "number"
+    },
+    "gate": {
+      "$ref": "#/$defs/GateDecision",
+      "description": "Done gate action: 'warn' or 'block'."
+    },
+    "claims": {
+      "description": "List of evaluated claim records.",
+      "items": {
+        "$ref": "#/$defs/VerdictClaim"
+      },
+      "title": "Claims",
+      "type": "array"
+    },
+    "tamperFlags": {
+      "description": "Detected test or criteria tampering signals.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Tamperflags",
+      "type": "array"
+    },
+    "specDefects": {
+      "description": "Detected specification contradictions or ambiguities.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Specdefects",
+      "type": "array"
+    },
+    "errorMessage": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Optional human-readable error message when status is 'error'.",
+      "title": "Errormessage"
+    }
+  },
+  "required": [
+    "issueKey",
+    "runId",
+    "status",
+    "overallConfidence",
+    "gate",
+    "claims"
+  ],
+  "title": "VerdictResult",
+  "type": "object"
+}

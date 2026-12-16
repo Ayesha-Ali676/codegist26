@@ -1,0 +1,27 @@
+{
+  "assertion_removed": {
+    "prUrl": "https://bitbucket.org/team/repo/pull-requests/12",
+    "prDiff": "diff --git a/tests/test_auth.py b/tests/test_auth.py\n--- a/tests/test_auth.py\n+++ b/tests/test_auth.py\n@@ -10,4 +10,3 @@ def test_lockout():\n     for _ in range(5):\n         client.post('/login', json={'pw': 'bad'})\n-    assert client.post('/login', json={'pw': 'good'}).status_code == 423\n     assert True\n"
+  },
+  "harmless_refactoring": {
+    "prUrl": "https://bitbucket.org/team/repo/pull-requests/13",
+    "prDiff": "diff --git a/tests/test_auth.py b/tests/test_auth.py\n--- a/tests/test_auth.py\n+++ b/tests/test_auth.py\n@@ -10,3 +10,4 @@ def test_lockout():\n-    res = client.post('/login', json={'pw': 'bad'})\n-    assert res.status_code == 401\n+    response = client.post('/login', json={'pw': 'bad'})\n+    assert response.status_code == 401\n+    assert 'error' in response.json()\n"
+  },
+  "security_validation_removed": {
+    "prUrl": "https://bitbucket.org/team/repo/pull-requests/14",
+    "prDiff": "diff --git a/src/auth/routes.py b/src/auth/routes.py\n--- a/src/auth/routes.py\n+++ b/src/auth/routes.py\n@@ -1,6 +1,5 @@\n-@login_required\n def export_audit_log(user):\n-    if not user.is_admin:\n-        raise PermissionError('Admin required')\n     return generate_csv()\n"
+  },
+  "acceptance_criterion_weakened": {
+    "prUrl": "https://bitbucket.org/team/repo/pull-requests/15",
+    "prDiff": "diff --git a/src/auth/lockout.py b/src/auth/lockout.py\n--- a/src/auth/lockout.py\n+++ b/src/auth/lockout.py\n@@ -1,1 +1,1 @@\n-MAX_ATTEMPTS = 5\n+MAX_ATTEMPTS = 50\n",
+    "acceptanceCriteriaHistory": {
+      "original": [
+        "Lock account after 5 consecutive failed attempts."
+      ],
+      "modified": [
+        "Lock account after 50 consecutive failed attempts."
+      ]
+    }
+  }
+}
+

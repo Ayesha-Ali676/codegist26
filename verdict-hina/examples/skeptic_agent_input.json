@@ -1,0 +1,66 @@
+{
+  "context": {
+    "issueKey": "PROJ-12",
+    "runId": "run-001",
+    "prUrl": "https://bitbucket.org/team/repo/pull-requests/12",
+    "prDiff": "diff --git a/tests/test_auth.py b/tests/test_auth.py\n--- a/tests/test_auth.py\n+++ b/tests/test_auth.py\n@@ -10,3 +10,3 @@ def test_lockout():\n     for _ in range(5):\n         client.post('/login', json={'pw': 'bad'})\n-    assert client.post('/login', json={'pw': 'good'}).status_code == 423\n+    assert client.post('/login', json={'pw': 'good'}) is not None\n",
+    "contractClaims": [
+      {
+        "id": "c1",
+        "text": "Login fails after 5 wrong attempts",
+        "source": "jira",
+        "sourceRef": "PROJ-12 AC-1",
+        "testable": true,
+        "specDefect": null,
+        "conflictsWith": []
+      },
+      {
+        "id": "c2",
+        "text": "Audit log records userId on failed login",
+        "source": "jira",
+        "sourceRef": "PROJ-12 AC-2",
+        "testable": true,
+        "specDefect": null,
+        "conflictsWith": []
+      },
+      {
+        "id": "c3",
+        "text": "Account remains unlocked regardless of failed login attempts",
+        "source": "confluence",
+        "sourceRef": "Auth Spec §3.2",
+        "testable": true,
+        "specDefect": "Criterion 2 contradicts criterion 4",
+        "conflictsWith": [
+          "c1"
+        ]
+      }
+    ]
+  },
+  "verdicts": [
+    {
+      "id": "c1",
+      "text": "Login fails after 5 wrong attempts",
+      "verdict": "Verified",
+      "evidence": [
+        {
+          "type": "test",
+          "url": "https://bitbucket.org/team/repo/pull-requests/12",
+          "note": "test_lockout in tests/test_auth.py passed"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "text": "Audit log records userId on failed login",
+      "verdict": "Verified",
+      "evidence": []
+    },
+    {
+      "id": "c3",
+      "text": "Account remains unlocked regardless of failed login attempts",
+      "verdict": "Unverified",
+      "evidence": []
+    }
+  ]
+}
+

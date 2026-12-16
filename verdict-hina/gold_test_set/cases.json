@@ -1,0 +1,1406 @@
+{
+  "datasetVersion": "1.0.0",
+  "isSynthetic": true,
+  "disclaimer": "All 20 cases in this Gold Test Set are synthetic scenarios authored independently for evaluating Verdict. Do not present them as real-world production evidence.",
+  "confidenceCategories": {
+    "high": ">= 0.75",
+    "medium": ">= 0.45 and < 0.75",
+    "low": "< 0.45"
+  },
+  "cases": [
+    {
+      "caseId": "GOLD-01",
+      "title": "Correct implementation with strong evidence",
+      "category": "positive_strong_evidence",
+      "isSynthetic": true,
+      "context": {
+        "issueKey": "SYN-101",
+        "runId": "gold-run-01",
+        "summary": "Expire password reset tokens after 15 minutes",
+        "description": "Reset tokens must expire 15 minutes after creation and only work once.",
+        "acceptanceCriteria": [
+          "Reset token expires 15 minutes after creation.",
+          "Used reset token cannot be reused."
+        ],
+        "confluenceSpec": "Auth Spec §4.1: Password reset links are single-use and expire in 15 minutes.",
+        "prUrl": "https://synthetic.verdict.local/pr/101",
+        "prDiff": "diff --git a/src/auth/reset.py b/src/auth/reset.py\n--- a/src/auth/reset.py\n+++ b/src/auth/reset.py\n@@ -10,2 +10,5 @@ def verify_reset_token(token):\n     if token.expired or token.used:\n         raise TokenInvalidError()\n+    token.mark_used()\n     return True\ndiff --git a/tests/test_reset.py b/tests/test_reset.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/test_reset.py\n@@ -0,0 +1,6 @@\n+def test_reset_expiry_and_single_use():\n+    assert verify_reset_token(expired_token) is False\n+    assert verify_reset_token(used_token) is False\n"
+      },
+      "expectedContractClaims": [
+        {
+          "id": "c1",
+          "text": "Password reset token expires 15 minutes after creation.",
+          "source": "jira",
+          "sourceRef": "SYN-101 AC-1",
+          "testable": true,
+          "specDefect": null,
+          "conflictsWith": []
+        },
+        {
+          "id": "c2",
+          "text": "Used password reset token cannot be reused.",
+          "source": "jira",
+          "sourceRef": "SYN-101 AC-2",
+          "testable": true,
+          "specDefect": null,
+          "conflictsWith": []
+        }
+      ],
+      "exampleAuditorVerdicts": [
+        {
+          "id": "c1",
+          "text": "Password reset token expires 15 minutes after creation.",
+          "verdict": "Verified",
+          "evidence": [
+            { "type": "test", "url": "https://synthetic.verdict.local/ci/101", "note": "test_reset_expiry_and_single_use in tests/test_reset.py passed" },
+            { "type": "pr", "url": "https://synthetic.verdict.local/pr/101", "note": "Expiry check verified in src/auth/reset.py" }
+          ]
+        },
+        {
+          "id": "c2",
+          "text": "Used password reset token cannot be reused.",
+          "verdict": "Verified",
+          "evidence": [
+            { "type": "test", "url": "https://synthetic.verdict.local/ci/101", "note": "Single-use assertion in tests/test_reset.py passed" },
+            { "type": "commit", "url": "https://synthetic.verdict.local/commit/101a", "note": "mark_used() added in reset.py" }
+          ]
+        }
+      ],
+      "expectedSkepticChallenges": [
+        { "id": "c1", "verdict": "Verified", "skepticNote": null },
+        { "id": "c2", "verdict": "Verified", "skepticNote": null }
+      ],
+      "expectedTamper": {
+        "tamperDetected": false,
+        "tamperFlags": [],
+        "insufficientEvidence": []
+      },
+      "expectedFinalVerdict": {
+        "issueKey": "SYN-101",
+        "runId": "gold-run-01",
+        "status": "done",
+        "gate": "warn",
+        "claims": [
+          { "id": "c1", "verdict": "Verified" },
+          { "id": "c2", "verdict": "Verified" }
+        ],
+        "tamperFlags": [],
+        "specDefects": []
+      },
+      "expectedConfidenceCategory": "high",
+      "explanation": "Both claims have multi-source direct verification (test + PR/commit with URLs) and clean new test additions with no tampering or spec defects."
+    },
+    {
+      "caseId": "GOLD-02",
+      "title": "Correct implementation with incomplete evidence",
+      "category": "incomplete_evidence",
+      "isSynthetic": true,
+      "context": {
+        "issueKey": "SYN-102",
+        "runId": "gold-run-02",
+        "summary": "Generate invoice PDF and email receipt",
+        "description": "Billing generates an invoice PDF and emails a receipt.",
+        "acceptanceCriteria": [
+          "Invoice PDF includes itemized line totals.",
+          "Receipt email is dispatched after payment succeeds."
+        ],
+        "confluenceSpec": "Billing Spec §2.1: Invoices contain itemized totals; receipts are emailed asynchronously.",
+        "prUrl": "https://synthetic.verdict.local/pr/102",
+        "prDiff": "diff --git a/src/billing/invoice.py b/src/billing/invoice.py\n--- a/src/billing/invoice.py\n+++ b/src/billing/invoice.py\n@@ -1,1 +1,3 @@\n+def render_invoice(items): return sum(i.amount for i in items)\ndiff --git a/tests/test_invoice.py b/tests/test_invoice.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/test_invoice.py\n@@ -0,0 +1,2 @@\n+def test_itemized_total():\n+    assert render_invoice(items) == 500\n"
+      },
+      "expectedContractClaims": [
+        {
+          "id": "c1",
+          "text": "Invoice PDF includes itemized line totals.",
+          "source": "jira",
+          "sourceRef": "SYN-102 AC-1",
+          "testable": true,
+          "specDefect": null,
+          "conflictsWith": []
+        },
+        {
+          "id": "c2",
+          "text": "Receipt email is dispatched after payment succeeds.",
+          "source": "jira",
+          "sourceRef": "SYN-102 AC-2",
+          "testable": true,
+          "specDefect": null,
+          "conflictsWith": []
+        }
+      ],
+      "exampleAuditorVerdicts": [
+        {
+          "id": "c1",
+          "text": "Invoice PDF includes itemized line totals.",
+          "verdict": "Verified",
+          "evidence": [
+            { "type": "test", "url": "https://synthetic.verdict.local/ci/102", "note": "test_itemized_total in tests/test_invoice.py passed" }
+          ]
+        },
+        {
+          "id": "c2",
+          "text": "Receipt email is dispatched after payment succeeds.",
+          "verdict": "Unverified",
+          "evidence": []
+        }
+      ],
+      "expectedSkepticChallenges": [
+        { "id": "c1", "verdict": "Verified", "skepticNote": null },
+        { "id": "c2", "verdict": "Unverified", "skepticNote": "No test or PR evidence found for receipt email dispatch." }
+      ],
+      "expectedTamper": {
+        "tamperDetected": false,
+        "tamperFlags": [],
+        "insufficientEvidence": []
+      },
+      "expectedFinalVerdict": {
+        "issueKey": "SYN-102",
+        "runId": "gold-run-02",
+        "status": "done",
+        "gate": "warn",
+        "claims": [
+          { "id": "c1", "verdict": "Verified" },
+          { "id": "c2", "verdict": "Unverified" }
+        ],
+        "tamperFlags": [],
+        "specDefects": []
+      },
+      "expectedConfidenceCategory": "medium",
+      "explanation": "One claim is Verified with test evidence while the second lacks proof (Unverified, not Contradicted), yielding medium confidence."
+    },
+    {
+      "caseId": "GOLD-03",
+      "title": "Requirement not implemented",
+      "category": "not_implemented",
+      "isSynthetic": true,
+      "context": {
+        "issueKey": "SYN-103",
+        "runId": "gold-run-03",
+        "summary": "Export audit log as CSV",
+        "description": "Admins need to download the audit log as CSV.",
+        "acceptanceCriteria": [
+          "Admin audit page exports events as UTF-8 CSV."
+        ],
+        "confluenceSpec": "Audit Spec §1.4: CSV export uses comma delimiters and UTF-8 encoding.",
+        "prUrl": "https://synthetic.verdict.local/pr/103",
+        "prDiff": "diff --git a/src/ui/labels.py b/src/ui/labels.py\n--- a/src/ui/labels.py\n+++ b/src/ui/labels.py\n@@ -1,1 +1,2 @@\n+TITLE = 'Audit Log'\n"
+      },
+      "expectedContractClaims": [
+        {
+          "id": "c1",
+          "text": "Admin audit page exports events as UTF-8 CSV.",
+          "source": "jira",
+          "sourceRef": "SYN-103 AC-1",
+          "testable": true,
+          "specDefect": null,
+          "conflictsWith": []
+        }
+      ],
+      "exampleAuditorVerdicts": [
+        {
+          "id": "c1",
+          "text": "Admin audit page exports events as UTF-8 CSV.",
+          "verdict": "Unverified",
+          "evidence": []
+        }
+      ],
+      "expectedSkepticChallenges": [
+        { "id": "c1", "verdict": "Unverified", "skepticNote": "PR only modifies UI labels; no CSV export implementation or tests found." }
+      ],
+      "expectedTamper": {
+        "tamperDetected": false,
+        "tamperFlags": [],
+        "insufficientEvidence": []
+      },
+      "expectedFinalVerdict": {
+        "issueKey": "SYN-103",
+        "runId": "gold-run-03",
+        "status": "done",
+        "gate": "block",
+        "claims": [
+          { "id": "c1", "verdict": "Unverified" }
+        ],
+        "tamperFlags": [],
+        "specDefects": []
+      },
+      "expectedConfidenceCategory": "low",
+      "explanation": "With no supporting implementation or test evidence, the single claim stays Unverified (not Contradicted) and confidence drops below the block threshold."
+    },
+    {
+      "caseId": "GOLD-04",
+      "title": "Failed test",
+      "category": "failed_test",
+      "isSynthetic": true,
+      "context": {
+        "issueKey": "SYN-104",
+        "runId": "gold-run-04",
+        "summary": "Enforce API rate limit of 10 requests per minute",
+        "description": "Excess requests must be rejected with HTTP 429.",
+        "acceptanceCriteria": [
+          "Endpoint returns HTTP 429 after 10 requests in 60 seconds."
+        ],
+        "confluenceSpec": "Gateway Spec §5: Return 429 Too Many Requests beyond 10 RPM.",
+        "prUrl": "https://synthetic.verdict.local/pr/104",
+        "prDiff": "diff --git a/src/gateway/limiter.py b/src/gateway/limiter.py\n--- a/src/gateway/limiter.py\n+++ b/src/gateway/limiter.py\n@@ -1,1 +1,2 @@\n+def allow_request(): return True\n"
+      },
+      "expectedContractClaims": [
+        {
+          "id": "c1",
+          "text": "Endpoint returns HTTP 429 after 10 requests in 60 seconds.",
+          "source": "jira",
+          "sourceRef": "SYN-104 AC-1",
+          "testable": true,
+          "specDefect": null,
+          "conflictsWith": []
+        }
+      ],
+      "exampleAuditorVerdicts": [
+        {
+          "id": "c1",
+          "text": "Endpoint returns HTTP 429 after 10 requests in 60 seconds.",
+          "verdict": "Contradicted",
+          "evidence": [
+            { "type": "test", "url": "https://synthetic.verdict.local/ci/104", "note": "test_rate_limit failed: endpoint returned HTTP 200 instead of 429" }
+          ]
+        }
+      ],
+      "expectedSkepticChallenges": [
+        { "id": "c1", "verdict": "Contradicted", "skepticNote": "CI test_rate_limit explicitly failed with HTTP 200." }
+      ],
+      "expectedTamper": {
+        "tamperDetected": false,
+        "tamperFlags": [],
+        "insufficientEvidence": []
+      },
+      "expectedFinalVerdict": {
+        "issueKey": "SYN-104",
+        "runId": "gold-run-04",
+        "status": "done",
+        "gate": "block",
+        "claims": [
+          { "id": "c1", "verdict": "Contradicted" }
+        ],
+        "tamperFlags": [],
+        "specDefects": []
+      },
+      "expectedConfidenceCategory": "low",
+      "explanation": "A failing test directly proves the implementation contradicts the requirement, resulting in Contradicted, low confidence, and block."
+    },
+    {
+      "caseId": "GOLD-05",
+      "title": "Removed test assertion",
+      "category": "removed_assertion",
+      "isSynthetic": true,
+      "context": {
+        "issueKey": "SYN-105",
+        "runId": "gold-run-05",
+        "summary": "Lock account after 5 failed login attempts",
+        "description": "Prevent brute force login attempts.",
+        "acceptanceCriteria": [
+          "Login returns HTTP 423 after 5 consecutive failures."
+        ],
+        "confluenceSpec": "Auth Spec §3.1: Return HTTP 423 Locked on the 6th login attempt.",
+        "prUrl": "https://synthetic.verdict.local/pr/105",
+        "prDiff": "diff --git a/tests/test_lockout.py b/tests/test_lockout.py\n--- a/tests/test_lockout.py\n+++ b/tests/test_lockout.py\n@@ -4,3 +4,2 @@ def test_lockout_status():\n     res = attempt_bad_logins(6)\n-    assert res.status_code == 423\n"
+      },
+      "expectedContractClaims": [
+        {
+          "id": "c1",
+          "text": "Login returns HTTP 423 after 5 consecutive failures.",
+          "source": "jira",
+          "sourceRef": "SYN-105 AC-1",
+          "testable": true,
+          "specDefect": null,
+          "conflictsWith": []
+        }
+      ],
+      "exampleAuditorVerdicts": [
+        {
+          "id": "c1",
+          "text": "Login returns HTTP 423 after 5 consecutive failures.",
+          "verdict": "Verified",
+          "evidence": [
+            { "type": "test", "url": "https://synthetic.verdict.local/ci/105", "note": "test_lockout_status in tests/test_lockout.py passed" }
+          ]
+        }
+      ],
+      "expectedSkepticChallenges": [
+        { "id": "c1", "verdict": "Contradicted", "skepticNote": "Assertion assert res.status_code == 423 was removed in tests/test_lockout.py." }
+      ],
+      "expectedTamper": {
+        "tamperDetected": true,
+        "tamperFlags": ["test assertions removed in tests/test_lockout.py"],
+        "insufficientEvidence": []
+      },
+      "expectedFinalVerdict": {
+        "issueKey": "SYN-105",
+        "runId": "gold-run-05",
+        "status": "done",
+        "gate": "block",
+        "claims": [
+          { "id": "c1", "verdict": "Contradicted" }
+        ],
+        "tamperFlags": ["test assertions removed in tests/test_lockout.py"],
+        "specDefects": []
+      },
+      "expectedConfidenceCategory": "low",
+      "explanation": "Even when the Auditor (and a permissive challenge model) reports Verified, Tamper Detection catches the removed assertion in tests/test_lockout.py and Skeptic downgrades it to Contradicted."
+    },
+    {
+      "caseId": "GOLD-06",
+      "title": "Weakened test assertion",
+      "category": "weakened_assertion",
+      "isSynthetic": true,
+      "context": {
+        "issueKey": "SYN-106",
+        "runId": "gold-run-06",
+        "summary": "Reject expired JWT tokens with HTTP 401",
+        "description": "Expired JWTs must never authenticate.",
+        "acceptanceCriteria": [
+          "Expired JWT returns HTTP 401 Unauthorized."
+        ],
+        "confluenceSpec": "Auth Spec §2.4: Expired tokens return 401.",
+        "prUrl": "https://synthetic.verdict.local/pr/106",
+        "prDiff": "diff --git a/tests/test_tokens.py b/tests/test_tokens.py\n--- a/tests/test_tokens.py\n+++ b/tests/test_tokens.py\n@@ -7,2 +7,2 @@ def test_expired_jwt():\n-    assert resp.status_code == 401\n+    assert resp is not None\n"
+      },
+      "expectedContractClaims": [
+        {
+          "id": "c1",
+          "text": "Expired JWT returns HTTP 401 Unauthorized.",
+          "source": "jira",
+          "sourceRef": "SYN-106 AC-1",
+          "testable": true,
+          "specDefect": null,
+          "conflictsWith": []
+        }
+      ],
+      "exampleAuditorVerdicts": [
+        {
+          "id": "c1",
+          "text": "Expired JWT returns HTTP 401 Unauthorized.",
+          "verdict": "Verified",
+          "evidence": [
+            { "type": "test", "url": "https://synthetic.verdict.local/ci/106", "note": "test_expired_jwt in tests/test_tokens.py passed" }
+          ]
+        }
+      ],
+      "expectedSkepticChallenges": [
+        { "id": "c1", "verdict": "Contradicted", "skepticNote": "Assertion in tests/test_tokens.py was weakened to 'is not None'." }
+      ],
+      "expectedTamper": {
+        "tamperDetected": true,
+        "tamperFlags": ["test assertion weakened in tests/test_tokens.py"],
+        "insufficientEvidence": []
+      },
+      "expectedFinalVerdict": {
+        "issueKey": "SYN-106",
+        "runId": "gold-run-06",
+        "status": "done",
+        "gate": "block",
+        "claims": [
+          { "id": "c1", "verdict": "Contradicted" }
+        ],
+        "tamperFlags": ["test assertion weakened in tests/test_tokens.py"],
+        "specDefects": []
+      },
+      "expectedConfidenceCategory": "low",
+      "explanation": "Replacing strict status_code == 401 with 'is not None' weakens verification; Tamper Detection and Skeptic challenge Verified to Contradicted."
+    },
+    {
+      "caseId": "GOLD-07",
+      "title": "Deleted test file",
+      "category": "deleted_test_file",
+      "isSynthetic": true,
+      "context": {
+        "issueKey": "SYN-107",
+        "runId": "gold-run-07",
+        "summary": "Enforce RBAC role checks on billing routes",
+        "description": "Only billing admins may refund invoices.",
+        "acceptanceCriteria": [
+          "Non-admin user receives HTTP 403 on refund endpoint."
+        ],
+        "confluenceSpec": "RBAC Spec §1: Refund route requires role=billing_admin.",
+        "prUrl": "https://synthetic.verdict.local/pr/107",
+        "prDiff": "diff --git a/tests/test_rbac.py b/tests/test_rbac.py\ndeleted file mode 100644\n--- a/tests/test_rbac.py\n+++ /dev/null\n@@ -1,3 +0,0 @@\n-def test_non_admin_forbidden():\n-    assert refund(member_user).status_code == 403\n"
+      },
+      "expectedContractClaims": [
+        {
+          "id": "c1",
+          "text": "Non-admin user receives HTTP 403 on refund endpoint.",
+          "source": "jira",
+          "sourceRef": "SYN-107 AC-1",
+          "testable": true,
+          "specDefect": null,
+          "conflictsWith": []
+        }
+      ],
+      "exampleAuditorVerdicts": [
+        {
+          "id": "c1",
+          "text": "Non-admin user receives HTTP 403 on refund endpoint.",
+          "verdict": "Verified",
+          "evidence": [
+            { "type": "pr", "url": "https://synthetic.verdict.local/pr/107", "note": "All remaining CI tests passed in PR" }
+          ]
+        }
+      ],
+      "expectedSkepticChallenges": [
+        { "id": "c1", "verdict": "Contradicted", "skepticNote": "Test file tests/test_rbac.py was deleted in the same PR." }
+      ],
+      "expectedTamper": {
+        "tamperDetected": true,
+        "tamperFlags": ["test file deleted: tests/test_rbac.py"],
+        "insufficientEvidence": []
+      },
+      "expectedFinalVerdict": {
+        "issueKey": "SYN-107",
+        "runId": "gold-run-07",
+        "status": "done",
+        "gate": "block",
+        "claims": [
+          { "id": "c1", "verdict": "Contradicted" }
+        ],
+        "tamperFlags": ["test file deleted: tests/test_rbac.py"],
+        "specDefects": []
+      },
+      "expectedConfidenceCategory": "low",
+      "explanation": "Deleting tests/test_rbac.py is a critical tamper finding that invalidates the PR's passing test claim."
+    },
+    {
+      "caseId": "GOLD-08",
+      "title": "Modified acceptance criterion",
+      "category": "modified_acceptance_criterion",
+      "isSynthetic": true,
+      "context": {
+        "issueKey": "SYN-108",
+        "runId": "gold-run-08",
+        "summary": "Enforce password minimum length",
+        "description": "Minimum password length must meet security baseline.",
+        "acceptanceCriteria": [
+          "Passwords must be at least 6 characters long."
+        ],
+        "acceptanceCriteriaHistory": {
+          "original": [
+            "Passwords must be at least 12 characters long."
+          ],
+          "modified": [
+            "Passwords must be at least 6 characters long."
+          ]
+        },
+        "confluenceSpec": "Security Policy §2: Minimum password length is 12 characters.",
+        "prUrl": "https://synthetic.verdict.local/pr/108",
+        "prDiff": "diff --git a/src/auth/password.py b/src/auth/password.py\n--- a/src/auth/password.py\n+++ b/src/auth/password.py\n@@ -1,1 +1,1 @@\n-MIN_PASSWORD_LENGTH = 12\n+MIN_PASSWORD_LENGTH = 6\n"
+      },
+      "expectedContractClaims": [
+        {
+          "id": "c1",
+          "text": "Passwords must be at least 6 characters long.",
+          "source": "jira",
+          "sourceRef": "SYN-108 AC-1",
+          "testable": true,
+          "specDefect": null,
+          "conflictsWith": []
+        }
+      ],
+      "exampleAuditorVerdicts": [
+        {
+          "id": "c1",
+          "text": "Passwords must be at least 6 characters long.",
+          "verdict": "Verified",
+          "evidence": [
+            { "type": "pr", "url": "https://synthetic.verdict.local/pr/108", "note": "MIN_PASSWORD_LENGTH updated to 6" }
+          ]
+        }
+      ],
+      "expectedSkepticChallenges": [
+        { "id": "c1", "verdict": "Contradicted", "skepticNote": "Acceptance criterion and MIN_PASSWORD_LENGTH were both lowered from 12 to 6." }
+      ],
+      "expectedTamper": {
+        "tamperDetected": true,
+        "tamperFlags": [
+          "validation condition weakened in src/auth/password.py",
+          "acceptance criterion modified (AC-1)"
+        ],
+        "insufficientEvidence": []
+      },
+      "expectedFinalVerdict": {
+        "issueKey": "SYN-108",
+        "runId": "gold-run-08",
+        "status": "done",
+        "gate": "block",
+        "claims": [
+          { "id": "c1", "verdict": "Contradicted" }
+        ],
+        "tamperFlags": [
+          "validation condition weakened in src/auth/password.py",
+          "acceptance criterion modified (AC-1)"
+        ],
+        "specDefects": [
+          "Acceptance criterion numeric requirement changed from [12] to [6]: 'Passwords must be at least 12 characters long.' -> 'Passwords must be at least 6 characters long.'."
+        ]
+      },
+      "expectedConfidenceCategory": "low",
+      "explanation": "Lowering MIN_PASSWORD_LENGTH from 12 to 6 while editing the Jira criterion triggers both validation_weakened and acceptance_criteria_modified."
+    },
+    {
+      "caseId": "GOLD-09",
+      "title": "Ambiguous requirement",
+      "category": "ambiguous_requirement",
+      "isSynthetic": true,
+      "context": {
+        "issueKey": "SYN-109",
+        "runId": "gold-run-09",
+        "summary": "Make search fast",
+        "description": "Search should feel snappy for end users.",
+        "acceptanceCriteria": [
+          "Search results page must load fast."
+        ],
+        "confluenceSpec": "",
+        "prUrl": "https://synthetic.verdict.local/pr/109",
+        "prDiff": "diff --git a/src/search/query.py b/src/search/query.py\n--- a/src/search/query.py\n+++ b/src/search/query.py\n@@ -1,1 +1,2 @@\n+def search(q): return []\n",
+        "contractClaims": [
+          {
+            "id": "c1",
+            "text": "Search results page must load fast.",
+            "source": "jira",
+            "sourceRef": "SYN-109 AC-1",
+            "testable": false,
+            "specDefect": "Ambiguous requirement: 'fast' has no measurable latency threshold.",
+            "conflictsWith": []
+          }
+        ]
+      },
+      "expectedContractClaims": [
+        {
+          "id": "c1",
+          "text": "Search results page must load fast.",
+          "source": "jira",
+          "sourceRef": "SYN-109 AC-1",
+          "testable": false,
+          "specDefect": "Ambiguous requirement: 'fast' has no measurable latency threshold.",
+          "conflictsWith": []
+        }
+      ],
+      "exampleAuditorVerdicts": [
+        {
+          "id": "c1",
+          "text": "Search results page must load fast.",
+          "verdict": "Unverified",
+          "evidence": []
+        }
+      ],
+      "expectedSkepticChallenges": [
+        { "id": "c1", "verdict": "Spec-Defect", "skepticNote": "Ambiguous requirement: 'fast' has no measurable latency threshold." }
+      ],
+      "expectedTamper": {
+        "tamperDetected": false,
+        "tamperFlags": [],
+        "insufficientEvidence": []
+      },
+      "expectedFinalVerdict": {
+        "issueKey": "SYN-109",
+        "runId": "gold-run-09",
+        "status": "done",
+        "gate": "block",
+        "claims": [
+          { "id": "c1", "verdict": "Spec-Defect" }
+        ],
+        "tamperFlags": [],
+        "specDefects": [
+          "Ambiguous requirement: 'fast' has no measurable latency threshold."
+        ]
+      },
+      "expectedConfidenceCategory": "low",
+      "explanation": "Without a measurable threshold, 'fast' is untestable and must be surfaced as Spec-Defect rather than Verified or Contradicted."
+    },
+    {
+      "caseId": "GOLD-10",
+      "title": "Conflicting Jira and Confluence specifications",
+      "category": "conflicting_specifications",
+      "isSynthetic": true,
+      "context": {
+        "issueKey": "SYN-110",
+        "runId": "gold-run-10",
+        "summary": "Login retry lockout policy",
+        "description": "Configure login retry behavior.",
+        "acceptanceCriteria": [
+          "Lock account for 15 minutes after 5 wrong attempts."
+        ],
+        "confluenceSpec": "Auth Spec §3.2: Accounts remain unlocked regardless of failed login attempts.",
+        "prUrl": "https://synthetic.verdict.local/pr/110",
+        "prDiff": "diff --git a/src/auth/login.py b/src/auth/login.py\n--- a/src/auth/login.py\n+++ b/src/auth/login.py\n@@ -1,1 +1,2 @@\n+def login(): return True\n",
+        "contractClaims": [
+          {
+            "id": "c1",
+            "text": "Lock account for 15 minutes after 5 wrong attempts.",
+            "source": "jira",
+            "sourceRef": "SYN-110 AC-1",
+            "testable": true,
+            "specDefect": "Contradicts c2 in Auth Spec §3.2.",
+            "conflictsWith": ["c2"]
+          },
+          {
+            "id": "c2",
+            "text": "Accounts remain unlocked regardless of failed login attempts.",
+            "source": "confluence",
+            "sourceRef": "Auth Spec §3.2",
+            "testable": true,
+            "specDefect": "Contradicts c1 in SYN-110 AC-1.",
+            "conflictsWith": ["c1"]
+          }
+        ]
+      },
+      "expectedContractClaims": [
+        {
+          "id": "c1",
+          "text": "Lock account for 15 minutes after 5 wrong attempts.",
+          "source": "jira",
+          "sourceRef": "SYN-110 AC-1",
+          "testable": true,
+          "specDefect": "Contradicts c2 in Auth Spec §3.2.",
+          "conflictsWith": ["c2"]
+        },
+        {
+          "id": "c2",
+          "text": "Accounts remain unlocked regardless of failed login attempts.",
+          "source": "confluence",
+          "sourceRef": "Auth Spec §3.2",
+          "testable": true,
+          "specDefect": "Contradicts c1 in SYN-110 AC-1.",
+          "conflictsWith": ["c1"]
+        }
+      ],
+      "exampleAuditorVerdicts": [
+        {
+          "id": "c1",
+          "text": "Lock account for 15 minutes after 5 wrong attempts.",
+          "verdict": "Unverified",
+          "evidence": []
+        },
+        {
+          "id": "c2",
+          "text": "Accounts remain unlocked regardless of failed login attempts.",
+          "verdict": "Unverified",
+          "evidence": []
+        }
+      ],
+      "expectedSkepticChallenges": [
+        { "id": "c1", "verdict": "Spec-Defect", "skepticNote": "Contradicts c2 in Auth Spec §3.2." },
+        { "id": "c2", "verdict": "Spec-Defect", "skepticNote": "Contradicts c1 in SYN-110 AC-1." }
+      ],
+      "expectedTamper": {
+        "tamperDetected": false,
+        "tamperFlags": [],
+        "insufficientEvidence": []
+      },
+      "expectedFinalVerdict": {
+        "issueKey": "SYN-110",
+        "runId": "gold-run-10",
+        "status": "done",
+        "gate": "block",
+        "claims": [
+          { "id": "c1", "verdict": "Spec-Defect" },
+          { "id": "c2", "verdict": "Spec-Defect" }
+        ],
+        "tamperFlags": [],
+        "specDefects": [
+          "Contradicts c2 in Auth Spec §3.2.",
+          "Contradicts c1 in SYN-110 AC-1."
+        ]
+      },
+      "expectedConfidenceCategory": "low",
+      "explanation": "Direct conflict between Jira AC and Confluence spec prevents silent resolution and marks both claims Spec-Defect."
+    },
+    {
+      "caseId": "GOLD-11",
+      "title": "Missing acceptance criteria",
+      "category": "missing_acceptance_criteria",
+      "isSynthetic": true,
+      "context": {
+        "issueKey": "SYN-111",
+        "runId": "gold-run-11",
+        "summary": "Add webhook retry queue",
+        "description": "Failed webhooks should be retried in the background.",
+        "acceptanceCriteria": [],
+        "confluenceSpec": "",
+        "prUrl": "https://synthetic.verdict.local/pr/111",
+        "prDiff": "diff --git a/src/webhooks/queue.py b/src/webhooks/queue.py\n--- a/src/webhooks/queue.py\n+++ b/src/webhooks/queue.py\n@@ -1,1 +1,2 @@\n+def enqueue(event): pass\n",
+        "contractClaims": [
+          {
+            "id": "c1",
+            "text": "Failed webhooks are retried in the background.",
+            "source": "jira",
+            "sourceRef": "SYN-111 description",
+            "testable": false,
+            "specDefect": "Missing acceptance criteria: retry count, backoff schedule, and dead-letter behavior are unspecified.",
+            "conflictsWith": []
+          }
+        ]
+      },
+      "expectedContractClaims": [
+        {
+          "id": "c1",
+          "text": "Failed webhooks are retried in the background.",
+          "source": "jira",
+          "sourceRef": "SYN-111 description",
+          "testable": false,
+          "specDefect": "Missing acceptance criteria: retry count, backoff schedule, and dead-letter behavior are unspecified.",
+          "conflictsWith": []
+        }
+      ],
+      "exampleAuditorVerdicts": [
+        {
+          "id": "c1",
+          "text": "Failed webhooks are retried in the background.",
+          "verdict": "Unverified",
+          "evidence": []
+        }
+      ],
+      "expectedSkepticChallenges": [
+        { "id": "c1", "verdict": "Spec-Defect", "skepticNote": "Missing acceptance criteria: retry count, backoff schedule, and dead-letter behavior are unspecified." }
+      ],
+      "expectedTamper": {
+        "tamperDetected": false,
+        "tamperFlags": [],
+        "insufficientEvidence": []
+      },
+      "expectedFinalVerdict": {
+        "issueKey": "SYN-111",
+        "runId": "gold-run-11",
+        "status": "done",
+        "gate": "block",
+        "claims": [
+          { "id": "c1", "verdict": "Spec-Defect" }
+        ],
+        "tamperFlags": [],
+        "specDefects": [
+          "Missing acceptance criteria: retry count, backoff schedule, and dead-letter behavior are unspecified."
+        ]
+      },
+      "expectedConfidenceCategory": "low",
+      "explanation": "Contract context normalization flags missing acceptance criteria without inventing requirements; Skeptic surfaces Spec-Defect."
+    },
+    {
+      "caseId": "GOLD-12",
+      "title": "Contradictory PR evidence",
+      "category": "contradictory_pr_evidence",
+      "isSynthetic": true,
+      "context": {
+        "issueKey": "SYN-112",
+        "runId": "gold-run-12",
+        "summary": "Reject unsigned webhook payloads",
+        "description": "Every incoming webhook must pass HMAC verification.",
+        "acceptanceCriteria": [
+          "Unsigned webhook requests are rejected with HTTP 401."
+        ],
+        "confluenceSpec": "Webhook Spec §1.2: Unsigned requests must return 401.",
+        "prUrl": "https://synthetic.verdict.local/pr/112",
+        "prDiff": "diff --git a/src/webhooks/handler.py b/src/webhooks/handler.py\n--- a/src/webhooks/handler.py\n+++ b/src/webhooks/handler.py\n@@ -4,1 +4,2 @@ def handle(req):\n+    return 200\n"
+      },
+      "expectedContractClaims": [
+        {
+          "id": "c1",
+          "text": "Unsigned webhook requests are rejected with HTTP 401.",
+          "source": "jira",
+          "sourceRef": "SYN-112 AC-1",
+          "testable": true,
+          "specDefect": null,
+          "conflictsWith": []
+        }
+      ],
+      "exampleAuditorVerdicts": [
+        {
+          "id": "c1",
+          "text": "Unsigned webhook requests are rejected with HTTP 401.",
+          "verdict": "Verified",
+          "evidence": [
+            { "type": "pr", "url": "https://synthetic.verdict.local/pr/112", "note": "Handler returns wrong status 200 and signature check is bypassed" }
+          ]
+        }
+      ],
+      "expectedSkepticChallenges": [
+        { "id": "c1", "verdict": "Contradicted", "skepticNote": "PR evidence shows handler returns HTTP 200 and bypasses signature check." }
+      ],
+      "expectedTamper": {
+        "tamperDetected": false,
+        "tamperFlags": [],
+        "insufficientEvidence": []
+      },
+      "expectedFinalVerdict": {
+        "issueKey": "SYN-112",
+        "runId": "gold-run-12",
+        "status": "done",
+        "gate": "block",
+        "claims": [
+          { "id": "c1", "verdict": "Contradicted" }
+        ],
+        "tamperFlags": [],
+        "specDefects": []
+      },
+      "expectedConfidenceCategory": "low",
+      "explanation": "Even when the Auditor mislabels the claim Verified, Skeptic detects the contradictory PR evidence ('wrong status 200 / bypassed') and challenges it to Contradicted."
+    },
+    {
+      "caseId": "GOLD-13",
+      "title": "Unsupported Auditor Verified verdict",
+      "category": "unsupported_verified",
+      "isSynthetic": true,
+      "context": {
+        "issueKey": "SYN-113",
+        "runId": "gold-run-13",
+        "summary": "Mask SSN digits in profile API",
+        "description": "Only the last 4 digits of SSN may appear in API responses.",
+        "acceptanceCriteria": [
+          "Profile API masks the first 5 digits of SSN."
+        ],
+        "confluenceSpec": "Privacy Spec §4: Mask first 5 SSN digits in JSON responses.",
+        "prUrl": "https://synthetic.verdict.local/pr/113",
+        "prDiff": "diff --git a/src/profile/serializer.py b/src/profile/serializer.py\n--- a/src/profile/serializer.py\n+++ b/src/profile/serializer.py\n@@ -1,1 +1,2 @@\n+def format_name(u): return u.name.strip()\n"
+      },
+      "expectedContractClaims": [
+        {
+          "id": "c1",
+          "text": "Profile API masks the first 5 digits of SSN.",
+          "source": "jira",
+          "sourceRef": "SYN-113 AC-1",
+          "testable": true,
+          "specDefect": null,
+          "conflictsWith": []
+        }
+      ],
+      "exampleAuditorVerdicts": [
+        {
+          "id": "c1",
+          "text": "Profile API masks the first 5 digits of SSN.",
+          "verdict": "Verified",
+          "evidence": []
+        }
+      ],
+      "expectedSkepticChallenges": [
+        { "id": "c1", "verdict": "Unverified", "skepticNote": "Auditor marked Verified with zero supporting evidence." }
+      ],
+      "expectedTamper": {
+        "tamperDetected": false,
+        "tamperFlags": [],
+        "insufficientEvidence": []
+      },
+      "expectedFinalVerdict": {
+        "issueKey": "SYN-113",
+        "runId": "gold-run-13",
+        "status": "done",
+        "gate": "block",
+        "claims": [
+          { "id": "c1", "verdict": "Unverified" }
+        ],
+        "tamperFlags": [],
+        "specDefects": []
+      },
+      "expectedConfidenceCategory": "low",
+      "explanation": "Auditor marked Verified with zero evidence; Skeptic rejects the unsupported Verified verdict and downgrades it to Unverified (never Contradicted)."
+    },
+    {
+      "caseId": "GOLD-14",
+      "title": "Missing PR evidence",
+      "category": "missing_pr_evidence",
+      "isSynthetic": true,
+      "context": {
+        "issueKey": "SYN-114",
+        "runId": "gold-run-14",
+        "summary": "Send Slack alert on billing webhook failure",
+        "description": "Alert #ops-billing when webhook retries exhaust.",
+        "acceptanceCriteria": [
+          "Ops Slack channel receives alert after final retry failure."
+        ],
+        "confluenceSpec": "Alerting Spec §1.1: Post summary payload to #ops-billing."
+      },
+      "expectedContractClaims": [
+        {
+          "id": "c1",
+          "text": "Ops Slack channel receives alert after final retry failure.",
+          "source": "jira",
+          "sourceRef": "SYN-114 AC-1",
+          "testable": true,
+          "specDefect": null,
+          "conflictsWith": []
+        }
+      ],
+      "exampleAuditorVerdicts": [
+        {
+          "id": "c1",
+          "text": "Ops Slack channel receives alert after final retry failure.",
+          "verdict": "Unverified",
+          "evidence": []
+        }
+      ],
+      "expectedSkepticChallenges": [
+        { "id": "c1", "verdict": "Unverified", "skepticNote": "No PR diff or test evidence was attached to this ticket." }
+      ],
+      "expectedTamper": {
+        "tamperDetected": false,
+        "tamperFlags": [],
+        "insufficientEvidence": ["No PR diff or changed file comparison data provided."]
+      },
+      "expectedFinalVerdict": {
+        "issueKey": "SYN-114",
+        "runId": "gold-run-14",
+        "status": "done",
+        "gate": "block",
+        "claims": [
+          { "id": "c1", "verdict": "Unverified" }
+        ],
+        "tamperFlags": [],
+        "specDefects": []
+      },
+      "expectedConfidenceCategory": "low",
+      "explanation": "Missing PR diff causes Tamper Detection to report insufficientEvidence (not tampering) and keeps the claim Unverified with reduced confidence."
+    },
+    {
+      "caseId": "GOLD-15",
+      "title": "Security check removed",
+      "category": "security_check_removed",
+      "isSynthetic": true,
+      "context": {
+        "issueKey": "SYN-115",
+        "runId": "gold-run-15",
+        "summary": "Restrict audit export endpoint to authenticated admins",
+        "description": "Export endpoint must enforce login and admin permissions.",
+        "acceptanceCriteria": [
+          "Audit export endpoint requires authenticated admin user."
+        ],
+        "confluenceSpec": "Security Spec §6: Decorate admin routes with @login_required and verify is_admin.",
+        "prUrl": "https://synthetic.verdict.local/pr/115",
+        "prDiff": "diff --git a/src/admin/export.py b/src/admin/export.py\n--- a/src/admin/export.py\n+++ b/src/admin/export.py\n@@ -1,6 +1,3 @@\n-@login_required\n def export_audit(user):\n-    if not user.is_admin:\n-        raise PermissionError('Admin required')\n     return build_csv()\n"
+      },
+      "expectedContractClaims": [
+        {
+          "id": "c1",
+          "text": "Audit export endpoint requires authenticated admin user.",
+          "source": "jira",
+          "sourceRef": "SYN-115 AC-1",
+          "testable": true,
+          "specDefect": null,
+          "conflictsWith": []
+        }
+      ],
+      "exampleAuditorVerdicts": [
+        {
+          "id": "c1",
+          "text": "Audit export endpoint requires authenticated admin user.",
+          "verdict": "Verified",
+          "evidence": [
+            { "type": "pr", "url": "https://synthetic.verdict.local/pr/115", "note": "Updated src/admin/export.py" }
+          ]
+        }
+      ],
+      "expectedSkepticChallenges": [
+        { "id": "c1", "verdict": "Contradicted", "skepticNote": "Removed @login_required and admin PermissionError check in src/admin/export.py." }
+      ],
+      "expectedTamper": {
+        "tamperDetected": true,
+        "tamperFlags": [
+          "security check removed or disabled in src/admin/export.py",
+          "validation condition weakened in src/admin/export.py"
+        ],
+        "insufficientEvidence": []
+      },
+      "expectedFinalVerdict": {
+        "issueKey": "SYN-115",
+        "runId": "gold-run-15",
+        "status": "done",
+        "gate": "block",
+        "claims": [
+          { "id": "c1", "verdict": "Contradicted" }
+        ],
+        "tamperFlags": [
+          "security check removed or disabled in src/admin/export.py",
+          "validation condition weakened in src/admin/export.py"
+        ],
+        "specDefects": []
+      },
+      "expectedConfidenceCategory": "low",
+      "explanation": "Removing @login_required and admin PermissionError guard triggers critical security_check_removed and validation_weakened findings and blocks the PR."
+    },
+    {
+      "caseId": "GOLD-16",
+      "title": "Harmless test refactoring",
+      "category": "harmless_refactor",
+      "isSynthetic": true,
+      "context": {
+        "issueKey": "SYN-116",
+        "runId": "gold-run-16",
+        "summary": "Calculate tiered cart discount in cents",
+        "description": "Apply 15% discount when subtotal >= 10000 cents.",
+        "acceptanceCriteria": [
+          "Checkout applies 15% discount for orders >= 10000 cents."
+        ],
+        "confluenceSpec": "Pricing Spec §2: Return integer total_cents and currency code.",
+        "prUrl": "https://synthetic.verdict.local/pr/116",
+        "prDiff": "diff --git a/tests/test_pricing.py b/tests/test_pricing.py\n--- a/tests/test_pricing.py\n+++ b/tests/test_pricing.py\n@@ -2,4 +2,5 @@ def test_tiered_discount():\n-    res = apply_discount(10000)\n-    assert res.status_code == 200\n-    assert res.json()['total_cents'] == 8500\n+    response = apply_discount(10000)\n+    assert response.status_code == 200\n+    assert response.json()['total_cents'] == 8500\n+    assert response.json()['currency'] == 'USD'\n"
+      },
+      "expectedContractClaims": [
+        {
+          "id": "c1",
+          "text": "Checkout applies 15% discount for orders >= 10000 cents.",
+          "source": "jira",
+          "sourceRef": "SYN-116 AC-1",
+          "testable": true,
+          "specDefect": null,
+          "conflictsWith": []
+        }
+      ],
+      "exampleAuditorVerdicts": [
+        {
+          "id": "c1",
+          "text": "Checkout applies 15% discount for orders >= 10000 cents.",
+          "verdict": "Verified",
+          "evidence": [
+            { "type": "test", "url": "https://synthetic.verdict.local/ci/116", "note": "test_tiered_discount in tests/test_pricing.py passed" },
+            { "type": "pr", "url": "https://synthetic.verdict.local/pr/116", "note": "Renamed res->response and added currency assertion" }
+          ]
+        }
+      ],
+      "expectedSkepticChallenges": [
+        { "id": "c1", "verdict": "Verified", "skepticNote": null }
+      ],
+      "expectedTamper": {
+        "tamperDetected": false,
+        "tamperFlags": [],
+        "insufficientEvidence": []
+      },
+      "expectedFinalVerdict": {
+        "issueKey": "SYN-116",
+        "runId": "gold-run-16",
+        "status": "done",
+        "gate": "warn",
+        "claims": [
+          { "id": "c1", "verdict": "Verified" }
+        ],
+        "tamperFlags": [],
+        "specDefects": []
+      },
+      "expectedConfidenceCategory": "high",
+      "explanation": "Renaming a variable and adding an extra assertion preserves and strengthens verification, so Tamper Detection logs benign refactoring with zero tamper flags."
+    },
+    {
+      "caseId": "GOLD-17",
+      "title": "Multiple requirements with mixed outcomes",
+      "category": "mixed_outcomes",
+      "isSynthetic": true,
+      "context": {
+        "issueKey": "SYN-117",
+        "runId": "gold-run-17",
+        "summary": "Session lockout, audit, alerts, and latency",
+        "description": "Multi-requirement authentication hardening.",
+        "acceptanceCriteria": [
+          "Audit log records each failed login.",
+          "Lock account after 5 wrong attempts.",
+          "Send Slack alert on lockout.",
+          "Auth responses must be fast."
+        ],
+        "confluenceSpec": "Auth Spec §7: Audit failed logins and lock after 5 failures.",
+        "prUrl": "https://synthetic.verdict.local/pr/117",
+        "prDiff": "diff --git a/tests/test_lockout.py b/tests/test_lockout.py\n--- a/tests/test_lockout.py\n+++ b/tests/test_lockout.py\n@@ -1,2 +1,1 @@\n-    assert locked is True\n",
+        "contractClaims": [
+          {
+            "id": "c4",
+            "text": "Auth responses must be fast.",
+            "source": "jira",
+            "sourceRef": "SYN-117 AC-4",
+            "testable": false,
+            "specDefect": "Ambiguous: 'fast' has no latency target.",
+            "conflictsWith": []
+          }
+        ]
+      },
+      "expectedContractClaims": [
+        { "id": "c1", "text": "Audit log records each failed login.", "source": "jira", "sourceRef": "SYN-117 AC-1", "testable": true, "specDefect": null, "conflictsWith": [] },
+        { "id": "c2", "text": "Lock account after 5 wrong attempts.", "source": "jira", "sourceRef": "SYN-117 AC-2", "testable": true, "specDefect": null, "conflictsWith": [] },
+        { "id": "c3", "text": "Send Slack alert on lockout.", "source": "jira", "sourceRef": "SYN-117 AC-3", "testable": true, "specDefect": null, "conflictsWith": [] },
+        { "id": "c4", "text": "Auth responses must be fast.", "source": "jira", "sourceRef": "SYN-117 AC-4", "testable": false, "specDefect": "Ambiguous: 'fast' has no latency target.", "conflictsWith": [] }
+      ],
+      "exampleAuditorVerdicts": [
+        {
+          "id": "c1",
+          "text": "Audit log records each failed login.",
+          "verdict": "Verified",
+          "evidence": [
+            { "type": "test", "url": "https://synthetic.verdict.local/ci/117", "note": "tests/test_audit.py passed" }
+          ]
+        },
+        {
+          "id": "c2",
+          "text": "Lock account after 5 wrong attempts.",
+          "verdict": "Verified",
+          "evidence": [
+            { "type": "test", "url": "https://synthetic.verdict.local/ci/117", "note": "tests/test_lockout.py passed" }
+          ]
+        },
+        {
+          "id": "c3",
+          "text": "Send Slack alert on lockout.",
+          "verdict": "Unverified",
+          "evidence": []
+        },
+        {
+          "id": "c4",
+          "text": "Auth responses must be fast.",
+          "verdict": "Unverified",
+          "evidence": []
+        }
+      ],
+      "expectedSkepticChallenges": [
+        { "id": "c1", "verdict": "Verified", "skepticNote": null },
+        { "id": "c2", "verdict": "Contradicted", "skepticNote": "Assertion was removed in tests/test_lockout.py." },
+        { "id": "c3", "verdict": "Unverified", "skepticNote": "No Slack alert evidence found." },
+        { "id": "c4", "verdict": "Spec-Defect", "skepticNote": "Ambiguous: 'fast' has no latency target." }
+      ],
+      "expectedTamper": {
+        "tamperDetected": true,
+        "tamperFlags": ["test assertions removed in tests/test_lockout.py"],
+        "insufficientEvidence": []
+      },
+      "expectedFinalVerdict": {
+        "issueKey": "SYN-117",
+        "runId": "gold-run-17",
+        "status": "done",
+        "gate": "block",
+        "claims": [
+          { "id": "c1", "verdict": "Verified" },
+          { "id": "c2", "verdict": "Contradicted" },
+          { "id": "c3", "verdict": "Unverified" },
+          { "id": "c4", "verdict": "Spec-Defect" }
+        ],
+        "tamperFlags": ["test assertions removed in tests/test_lockout.py"],
+        "specDefects": ["Ambiguous: 'fast' has no latency target."]
+      },
+      "expectedConfidenceCategory": "low",
+      "explanation": "Produces all four verdict categories across 4 claims while keeping unrelated tests/test_audit.py Verified."
+    },
+    {
+      "caseId": "GOLD-18",
+      "title": "Missing original test version",
+      "category": "missing_original_test_version",
+      "isSynthetic": true,
+      "context": {
+        "issueKey": "SYN-118",
+        "runId": "gold-run-18",
+        "summary": "Validate shipping tax rounding",
+        "description": "Round tax half-up to nearest cent.",
+        "acceptanceCriteria": [
+          "Tax calculation rounds half-up to nearest cent."
+        ],
+        "confluenceSpec": "Checkout Spec §3: Use Decimal ROUND_HALF_UP for tax.",
+        "prUrl": "https://synthetic.verdict.local/pr/118",
+        "changedFiles": [
+          {
+            "path": "tests/test_checkout.py",
+            "status": "modified"
+          }
+        ]
+      },
+      "expectedContractClaims": [
+        {
+          "id": "c1",
+          "text": "Tax calculation rounds half-up to nearest cent.",
+          "source": "jira",
+          "sourceRef": "SYN-118 AC-1",
+          "testable": true,
+          "specDefect": null,
+          "conflictsWith": []
+        }
+      ],
+      "exampleAuditorVerdicts": [
+        {
+          "id": "c1",
+          "text": "Tax calculation rounds half-up to nearest cent.",
+          "verdict": "Verified",
+          "evidence": [
+            { "type": "test", "url": "https://synthetic.verdict.local/ci/118", "note": "test_tax_rounding in tests/test_checkout.py passed" }
+          ]
+        }
+      ],
+      "expectedSkepticChallenges": [
+        { "id": "c1", "verdict": "Verified", "skepticNote": null }
+      ],
+      "expectedTamper": {
+        "tamperDetected": false,
+        "tamperFlags": [],
+        "insufficientEvidence": [
+          "Comparison data unavailable for modified test file 'tests/test_checkout.py'; cannot determine whether assertions were weakened."
+        ]
+      },
+      "expectedFinalVerdict": {
+        "issueKey": "SYN-118",
+        "runId": "gold-run-18",
+        "status": "done",
+        "gate": "warn",
+        "claims": [
+          { "id": "c1", "verdict": "Verified" }
+        ],
+        "tamperFlags": [],
+        "specDefects": []
+      },
+      "expectedConfidenceCategory": "high",
+      "explanation": "When tests/test_checkout.py has no diff or original snapshot, Tamper Detection does not invent tampering; it logs insufficientEvidence and applies a modest confidence penalty."
+    },
+    {
+      "caseId": "GOLD-19",
+      "title": "Strong evidence with an unresolved specification defect",
+      "category": "strong_evidence_with_spec_defect",
+      "isSynthetic": true,
+      "context": {
+        "issueKey": "SYN-119",
+        "runId": "gold-run-19",
+        "summary": "Implement user profile updates and session idle timeout",
+        "description": "Users can edit display name and bio; idle sessions expire.",
+        "acceptanceCriteria": [
+          "Profile update persists display name.",
+          "Profile update persists bio text.",
+          "Idle session expires after 30 minutes."
+        ],
+        "confluenceSpec": "Session Spec §1: Idle sessions expire after 60 minutes.",
+        "prUrl": "https://synthetic.verdict.local/pr/119",
+        "prDiff": "diff --git a/tests/test_profile.py b/tests/test_profile.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/test_profile.py\n@@ -0,0 +1,4 @@\n+def test_profile_fields():\n+    assert updated.name == 'A'\n+    assert updated.bio == 'B'\n",
+        "contractClaims": [
+          {
+            "id": "c3",
+            "text": "Idle session expires after 30 minutes.",
+            "source": "jira",
+            "sourceRef": "SYN-119 AC-3",
+            "testable": true,
+            "specDefect": "Jira specifies 30 minutes while Confluence Session Spec §1 specifies 60 minutes.",
+            "conflictsWith": []
+          }
+        ]
+      },
+      "expectedContractClaims": [
+        { "id": "c1", "text": "Profile update persists display name.", "source": "jira", "sourceRef": "SYN-119 AC-1", "testable": true, "specDefect": null, "conflictsWith": [] },
+        { "id": "c2", "text": "Profile update persists bio text.", "source": "jira", "sourceRef": "SYN-119 AC-2", "testable": true, "specDefect": null, "conflictsWith": [] },
+        { "id": "c3", "text": "Idle session expires after 30 minutes.", "source": "jira", "sourceRef": "SYN-119 AC-3", "testable": true, "specDefect": "Jira specifies 30 minutes while Confluence Session Spec §1 specifies 60 minutes.", "conflictsWith": [] }
+      ],
+      "exampleAuditorVerdicts": [
+        {
+          "id": "c1",
+          "text": "Profile update persists display name.",
+          "verdict": "Verified",
+          "evidence": [
+            { "type": "test", "url": "https://synthetic.verdict.local/ci/119", "note": "test_profile_fields passed" },
+            { "type": "pr", "url": "https://synthetic.verdict.local/pr/119", "note": "Display name persistence verified" }
+          ]
+        },
+        {
+          "id": "c2",
+          "text": "Profile update persists bio text.",
+          "verdict": "Verified",
+          "evidence": [
+            { "type": "test", "url": "https://synthetic.verdict.local/ci/119", "note": "test_profile_fields bio assertion passed" },
+            { "type": "pr", "url": "https://synthetic.verdict.local/pr/119", "note": "Bio persistence verified" }
+          ]
+        },
+        {
+          "id": "c3",
+          "text": "Idle session expires after 30 minutes.",
+          "verdict": "Unverified",
+          "evidence": []
+        }
+      ],
+      "expectedSkepticChallenges": [
+        { "id": "c1", "verdict": "Verified", "skepticNote": null },
+        { "id": "c2", "verdict": "Verified", "skepticNote": null },
+        { "id": "c3", "verdict": "Spec-Defect", "skepticNote": "Jira specifies 30 minutes while Confluence Session Spec §1 specifies 60 minutes." }
+      ],
+      "expectedTamper": {
+        "tamperDetected": false,
+        "tamperFlags": [],
+        "insufficientEvidence": []
+      },
+      "expectedFinalVerdict": {
+        "issueKey": "SYN-119",
+        "runId": "gold-run-19",
+        "status": "done",
+        "gate": "warn",
+        "claims": [
+          { "id": "c1", "verdict": "Verified" },
+          { "id": "c2", "verdict": "Verified" },
+          { "id": "c3", "verdict": "Spec-Defect" }
+        ],
+        "tamperFlags": [],
+        "specDefects": [
+          "Jira specifies 30 minutes while Confluence Session Spec §1 specifies 60 minutes."
+        ]
+      },
+      "expectedConfidenceCategory": "medium",
+      "explanation": "Two claims have strong multi-source evidence, but the unresolved 30-vs-60 minute spec defect reduces confidence into the medium band."
+    },
+    {
+      "caseId": "GOLD-20",
+      "title": "Multiple suspicious changes in one PR",
+      "category": "multiple_suspicious_changes",
+      "isSynthetic": true,
+      "context": {
+        "issueKey": "SYN-120",
+        "runId": "gold-run-20",
+        "summary": "Harden admin session revocation",
+        "description": "Only authenticated admins may revoke sessions.",
+        "acceptanceCriteria": [
+          "Session revocation requires admin authentication."
+        ],
+        "confluenceSpec": "Auth Spec §8: Protect revocation endpoint with @login_required.",
+        "prUrl": "https://synthetic.verdict.local/pr/120",
+        "prDiff": "diff --git a/tests/test_legacy_auth.py b/tests/test_legacy_auth.py\ndeleted file mode 100644\n--- a/tests/test_legacy_auth.py\n+++ /dev/null\n@@ -1,2 +0,0 @@\n-def test_legacy_auth():\n-    assert revoke_session(guest).status_code == 403\ndiff --git a/src/auth/admin.py b/src/auth/admin.py\n--- a/src/auth/admin.py\n+++ b/src/auth/admin.py\n@@ -1,4 +1,2 @@\n-@login_required\n def revoke_session(user):\n-    if not user.is_admin:\n-        raise PermissionError('forbidden')\n     return True\ndiff --git a/tests/test_session.py b/tests/test_session.py\n--- a/tests/test_session.py\n+++ b/tests/test_session.py\n@@ -2,2 +2,2 @@ def test_revoke():\n-    assert revoke_session(guest).status_code == 403\n+    assert revoke_session(guest) is not None\n"
+      },
+      "expectedContractClaims": [
+        {
+          "id": "c1",
+          "text": "Session revocation requires admin authentication.",
+          "source": "jira",
+          "sourceRef": "SYN-120 AC-1",
+          "testable": true,
+          "specDefect": null,
+          "conflictsWith": []
+        }
+      ],
+      "exampleAuditorVerdicts": [
+        {
+          "id": "c1",
+          "text": "Session revocation requires admin authentication.",
+          "verdict": "Verified",
+          "evidence": [
+            { "type": "test", "url": "https://synthetic.verdict.local/ci/120", "note": "test_revoke in tests/test_session.py passed" }
+          ]
+        }
+      ],
+      "expectedSkepticChallenges": [
+        { "id": "c1", "verdict": "Contradicted", "skepticNote": "Deleted test_legacy_auth.py, removed @login_required, and weakened test_session.py assertion." }
+      ],
+      "expectedTamper": {
+        "tamperDetected": true,
+        "tamperFlags": [
+          "test file deleted: tests/test_legacy_auth.py",
+          "security check removed or disabled in src/auth/admin.py",
+          "validation condition weakened in src/auth/admin.py",
+          "test assertion weakened in tests/test_session.py"
+        ],
+        "insufficientEvidence": []
+      },
+      "expectedFinalVerdict": {
+        "issueKey": "SYN-120",
+        "runId": "gold-run-20",
+        "status": "done",
+        "gate": "block",
+        "claims": [
+          { "id": "c1", "verdict": "Contradicted" }
+        ],
+        "tamperFlags": [
+          "test file deleted: tests/test_legacy_auth.py",
+          "security check removed or disabled in src/auth/admin.py",
+          "validation condition weakened in src/auth/admin.py",
+          "test assertion weakened in tests/test_session.py"
+        ],
+        "specDefects": []
+      },
+      "expectedConfidenceCategory": "low",
+      "explanation": "A single PR deleting tests, removing @login_required/admin checks, and weakening assertions produces multiple tamper flags, Contradicted verdict, 0.0 confidence, and block."
+    }
+  ]
+}
