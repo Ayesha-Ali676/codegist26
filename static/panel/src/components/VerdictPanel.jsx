@@ -52,6 +52,7 @@ export default function VerdictPanel({
   const gate = GATE_COPY[verdict.gate] ? verdict.gate : 'warn';
   const copy = GATE_COPY[gate];
   const tally = tallyClaims(verdict.claims);
+  const busy = Boolean(isRunning || isWritingLedger);
 
   return (
     <div className="verdict-stack">
@@ -89,11 +90,12 @@ export default function VerdictPanel({
         <div className="verdict-summary__body">
           <ConfidenceMeter confidence={verdict.overallConfidence} gate={gate} />
           <div className="verdict-summary__actions">
+            {/* aria-disabled (not disabled) so the clicked button keeps keyboard focus while busy */}
             <button
               type="button"
               className="verdict-btn"
-              onClick={onRun}
-              disabled={isRunning || isWritingLedger}
+              onClick={busy ? undefined : onRun}
+              aria-disabled={busy}
             >
               <Icon name={isRunning ? 'spinner' : 'refresh'} size={14} />
               {isRunning ? 'Running…' : 'Re-run'}
@@ -101,8 +103,8 @@ export default function VerdictPanel({
             <button
               type="button"
               className="verdict-btn verdict-btn-primary"
-              onClick={onWriteLedger}
-              disabled={isRunning || isWritingLedger}
+              onClick={busy ? undefined : onWriteLedger}
+              aria-disabled={busy}
             >
               <Icon name={isWritingLedger ? 'spinner' : 'document'} size={14} />
               {isWritingLedger ? 'Publishing…' : 'Write evidence ledger'}

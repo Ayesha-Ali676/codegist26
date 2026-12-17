@@ -56,16 +56,20 @@ export function App() {
 
   useEffect(() => {
     enableJiraTheme();
-    getAppContext().then((ctx) => {
-      if (ctx.moduleKey === 'verdict-admin-page') {
-        setPage('admin');
-      } else if (!MOCK) {
-        setPage('issue');
-      }
-      if (ctx.issueKey) {
-        setIssueKey(ctx.issueKey);
-      }
-    });
+    getAppContext()
+      .then((ctx) => {
+        if (ctx.moduleKey === 'verdict-admin-page') {
+          setPage('admin');
+        } else if (!MOCK) {
+          setPage('issue');
+        }
+        if (ctx.issueKey) {
+          setIssueKey(ctx.issueKey);
+        }
+      })
+      .catch(() => {
+        // Keep the initial page and issue key if the Forge context can't be read.
+      });
   }, []);
 
   useEffect(() => {
@@ -74,10 +78,16 @@ export function App() {
     }
   }, [colorMode]);
 
+  // Set the scenario and issue key together once the context resolves, so IssuePanel
+  // reloads once (not twice) and never loads the new fixture under the old issue key.
   const handleScenarioChange = (next) => {
     setMockScenario(next);
-    setScenario(next);
-    getAppContext().then((ctx) => setIssueKey(ctx.issueKey));
+    getAppContext()
+      .then((ctx) => {
+        setIssueKey(ctx.issueKey || 'PROJ-12');
+        setScenario(next);
+      })
+      .catch(() => setScenario(next));
   };
 
   let content;
@@ -98,7 +108,7 @@ export function App() {
       {MOCK && (
         <div className="verdict-dev-bar">
           <span>
-            <strong>MOCK MODE</strong> (reading <code>src/shared/fixtures</code>)
+            <strong>MOCK MODE</strong> (reading <code>src/shared/fixtures</code> and <code>static/panel/src/mocks</code>)
           </span>
           <div className="verdict-dev-bar__controls">
             <label>
@@ -121,10 +131,16 @@ export function App() {
                   value={scenario}
                   onChange={(e) => handleScenarioChange(e.target.value)}
                 >
-                  <option value="contradicted">Contradicted + Tampered (PROJ-12)</option>
-                  <option value="pass">Pass (PROJ-10)</option>
-                  <option value="specdefect">Spec-Defect (PROJ-19)</option>
-                  <option value="empty">Empty State</option>
+                  <optgroup label="Demo cases">
+                    <option value="pass">Pass (PROJ-10)</option>
+                    <option value="tampered">Tampered only (PROJ-14)</option>
+                    <option value="drift">Drift only (PROJ-16)</option>
+                    <option value="specdefect">Spec-Defect (PROJ-19)</option>
+                  </optgroup>
+                  <optgroup label="Combined">
+                    <option value="contradicted">Contradicted + Tampered + Drift (PROJ-12)</option>
+                    <option value="empty">No verdict yet</option>
+                  </optgroup>
                   <optgroup label="Failure cases">
                     <option value="runerror">Run fails (error)</option>
                     <option value="stuck">Run hangs (timeout)</option>

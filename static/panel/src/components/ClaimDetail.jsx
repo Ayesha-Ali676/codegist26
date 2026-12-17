@@ -51,7 +51,7 @@ export default function ClaimDetail({ claim }) {
                 <span className="verdict-evidence__note">{ev.note}</span>
                 <ExternalLink
                   href={ev.url}
-                  label={`Open ${EVIDENCE_LABELS[ev.type] || ev.type} evidence`}
+                  label={`Open ${EVIDENCE_LABELS[ev.type] || ev.type} evidence for ${claim.id}`}
                 >
                   Open
                 </ExternalLink>

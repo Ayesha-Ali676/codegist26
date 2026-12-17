@@ -90,11 +90,10 @@ export default function ClaimList({ claims = [] }) {
                 <VerdictBadge verdict={claim.verdict} />
               </span>
             </button>
-            {isOpen && (
-              <div id={detailId}>
-                <ClaimDetail claim={claim} />
-              </div>
-            )}
+            {/* Always rendered (hidden when closed) so aria-controls points at a real element. */}
+            <div id={detailId} hidden={!isOpen}>
+              {isOpen && <ClaimDetail claim={claim} />}
+            </div>
           </article>
         );
       })}

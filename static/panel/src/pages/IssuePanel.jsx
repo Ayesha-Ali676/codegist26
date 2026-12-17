@@ -37,8 +37,10 @@ export default function IssuePanel({ issueKey = 'PROJ-12', scenarioKey = '' }) {
   // Each poll loop gets a token; bumping it cancels the loop (new run, unmount, issue change).
   const pollToken = useRef(0);
 
+  // Returns the new token so async callers can check it after an await and drop stale results.
   const stopPolling = useCallback(() => {
     pollToken.current += 1;
+    return pollToken.current;
   }, []);
 
   const poll = useCallback(
@@ -94,7 +96,7 @@ export default function IssuePanel({ issueKey = 'PROJ-12', scenarioKey = '' }) {
   );
 
   const loadLatest = useCallback(async () => {
-    stopPolling();
+    const token = stopPolling();
     setLoading(true);
     setLoadError('');
     setNotice(null);
@@ -102,6 +104,9 @@ export default function IssuePanel({ issueKey = 'PROJ-12', scenarioKey = '' }) {
     setRunning(false);
     try {
       const latest = await getVerdict(issueKey);
+      if (token !== pollToken.current) {
+        return; // a newer load, a run or unmount superseded this one
+      }
       if (latest?.status === 'running') {
         setVerdict(null);
         poll(latest.runId);
@@ -115,11 +120,13 @@ export default function IssuePanel({ issueKey = 'PROJ-12', scenarioKey = '' }) {
         setVerdict(latest || null);
       }
     } catch (err) {
+      if (token !== pollToken.current) {
+        return;
+      }
       setVerdict(null);
       setLoadError(messageOf(err, 'Unable to load Verdict.'));
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
   }, [issueKey, poll, stopPolling]);
 
   useEffect(() => {
@@ -129,18 +136,24 @@ export default function IssuePanel({ issueKey = 'PROJ-12', scenarioKey = '' }) {
   }, [loadLatest, stopPolling, scenarioKey]);
 
   const handleRun = async () => {
-    stopPolling();
+    const token = stopPolling();
     setNotice(null);
     setLedgerResult(null);
     setLoadError('');
     setRunning(true);
     try {
       const queued = await runVerdict(issueKey);
+      if (token !== pollToken.current) {
+        return; // issue or scenario changed, or the panel unmounted, while queuing
+      }
       if (!queued?.runId) {
         throw new Error('The backend did not return a run id.');
       }
       poll(queued.runId);
     } catch (err) {
+      if (token !== pollToken.current) {
+        return;
+      }
       setRunning(false);
       setNotice({ kind: 'runError', message: messageOf(err, 'Could not start verification.') });
     }
@@ -173,7 +186,9 @@ export default function IssuePanel({ issueKey = 'PROJ-12', scenarioKey = '' }) {
     return <LoadingState issueKey={issueKey} />;
   }
 
-  if (running) {
+  // Take over the whole panel only when there is no earlier verdict to keep on screen;
+  // otherwise VerdictPanel stays visible and its Re-run button shows "Running…".
+  if (running && !verdict) {
     return <RunningState issueKey={issueKey} />;
   }
 
@@ -202,6 +217,11 @@ export default function IssuePanel({ issueKey = 'PROJ-12', scenarioKey = '' }) {
 
   return (
     <div className="verdict-stack">
+      {/* Always mounted, so screen readers announce when a re-run or ledger publish starts. */}
+      <span className="verdict-visually-hidden" role="status" aria-live="polite">
+        {running ? `Verifying ${issueKey}. The previous result stays shown until it finishes.` : ''}
+        {writingLedger ? 'Publishing the evidence ledger.' : ''}
+      </span>
       {noticeBanner}
       <VerdictPanel
         verdict={verdict}

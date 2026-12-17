@@ -8,11 +8,16 @@ import passFixture from '../../../src/shared/fixtures/verdict.pass.json';
 import contradictedFixture from '../../../src/shared/fixtures/verdict.contradicted.json';
 import specDefectFixture from '../../../src/shared/fixtures/verdict.specdefect.json';
 import { DEFAULT_SETTINGS } from '../../../src/shared/constants.js';
+// UI-only demo cases (not in src/shared, which Hina owns): one problem each.
+import tamperedFixture from './mocks/verdict.tampered.json';
+import driftFixture from './mocks/verdict.drift.json';
 
 const MOCK_FIXTURES = {
   contradicted: contradictedFixture,
   pass: passFixture,
   specdefect: specDefectFixture,
+  tampered: tamperedFixture,
+  drift: driftFixture,
 };
 
 function isForgeEnvironment() {
@@ -63,7 +68,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Sets the active fixture scenario when running with MOCK=true.
- * Fixture scenarios: 'contradicted' | 'pass' | 'specdefect' | 'empty'.
+ * Fixture scenarios: 'contradicted' | 'pass' | 'specdefect' | 'tampered' | 'drift' | 'empty'.
  * Failure scenarios (show the contradicted fixture first):
  *   'runerror' — a new run ends with status "error"
  *   'stuck'    — a new run never finishes (use ?pollTimeout=10 to see the timeout quickly)
@@ -250,8 +255,21 @@ export async function writeLedger(issueKey) {
   return invoke('writeLedger', { issueKey });
 }
 
+// MOCK only: ?settingsFail=load|save|forbidden|seed tries the admin page's error states.
+function mockSettingsFailure() {
+  if (typeof window === 'undefined') {
+    return '';
+  }
+  return new URLSearchParams(window.location.search).get('settingsFail') || '';
+}
+
 export async function getSettings() {
   if (MOCK) {
+    await sleep(MOCK_LOAD_MS);
+    if (mockSettingsFailure() === 'load') {
+      throw new Error('Mock: settings storage is unavailable.');
+    }
+    // Like the real resolver, this includes the stored token; the UI must drop it.
     return { ...mockSettings };
   }
   return invoke('getSettings');
@@ -259,6 +277,15 @@ export async function getSettings() {
 
 export async function saveSettings(nextSettings) {
   if (MOCK) {
+    await sleep(MOCK_LOAD_MS);
+    const failure = mockSettingsFailure();
+    if (failure === 'save') {
+      throw new Error('Mock: could not write settings.');
+    }
+    if (failure === 'forbidden') {
+      throw new Error('Forbidden: Jira administrator permission is required for this action.');
+    }
+    // Same rule as the backend: leaving out the token key keeps the stored token.
     mockSettings = { ...mockSettings, ...nextSettings };
     return { ...mockSettings };
   }
@@ -267,6 +294,10 @@ export async function saveSettings(nextSettings) {
 
 export async function seedSampleProject(projectKey = 'DEMO') {
   if (MOCK) {
+    await sleep(MOCK_LEDGER_MS);
+    if (mockSettingsFailure() === 'seed') {
+      throw new Error('Mock: the sample project could not be created.');
+    }
     return {
       issueKey: `${projectKey}-1`,
       ledgerUrl: 'https://verdict-demo.atlassian.net/wiki/spaces/ENG/pages/mock-ledger-9901',

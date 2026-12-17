@@ -283,6 +283,11 @@
   font-weight: var(--weight-medium);
 }
 
+.verdict-link-error {
+  font-size: var(--text-xs);
+  color: var(--verdict-contradicted-text);
+}
+
 /* ---------- Alert extras (actions, details) ---------- */
 .verdict-alert__content {
   flex: 1;
@@ -441,5 +446,318 @@
 @media (prefers-reduced-motion: reduce) {
   .verdict-claim__chevron {
     transition: none;
+  }
+}
+
+/* ---------- Admin settings page ---------- */
+.verdict-admin {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.verdict-admin__header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.verdict-admin__header-icon,
+.verdict-admin__section-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  background: var(--alert-info-bg);
+  color: var(--alert-info-text);
+}
+
+.verdict-admin__header-icon {
+  width: 36px;
+  height: 36px;
+}
+
+.verdict-admin__section-icon {
+  width: 28px;
+  height: 28px;
+}
+
+.verdict-admin__intro,
+.verdict-admin__desc {
+  margin: var(--space-1) 0 0;
+}
+
+.verdict-admin__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.verdict-admin__section-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.verdict-admin__section-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-left: calc(28px + var(--space-3));
+}
+
+.verdict-admin__fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.verdict-admin__legend {
+  display: block;
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+
+.verdict-admin__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.verdict-admin__field .verdict-row .verdict-admin__legend {
+  margin-bottom: 0;
+}
+
+.verdict-admin__field p,
+.verdict-admin__note {
+  margin: 0;
+}
+
+.verdict-admin__note {
+  margin-top: var(--space-2);
+}
+
+/* Gate mode radio cards */
+.verdict-admin__choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-2);
+}
+
+.verdict-admin__choice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease-standard),
+    background var(--duration-fast) var(--ease-standard);
+}
+
+.verdict-admin__choice:hover {
+  background: var(--bg-subtle);
+}
+
+.verdict-admin__choice.is-selected {
+  border-color: var(--brand-primary);
+  box-shadow: inset 0 0 0 1px var(--brand-primary);
+  background: var(--alert-info-bg);
+}
+
+.verdict-admin__choice:focus-within {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.verdict-admin__choice input,
+.verdict-admin__check input {
+  margin: 2px 0 0;
+  flex-shrink: 0;
+  accent-color: var(--brand-primary);
+}
+
+.verdict-admin__choice-title {
+  display: block;
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+
+.verdict-admin__choice-body {
+  display: block;
+  margin-top: 2px;
+}
+
+.verdict-admin__check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+/* Confidence slider */
+.verdict-admin__value {
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.verdict-admin__range {
+  width: 100%;
+  margin: var(--space-1) 0;
+  accent-color: var(--brand-primary);
+}
+
+/* Audited project chips */
+.verdict-admin__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.verdict-admin__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px 2px 2px 8px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+
+.verdict-admin__chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.verdict-admin__chip-remove:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.verdict-admin__add {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.verdict-admin__add .verdict-input {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.verdict-admin__input-short {
+  max-width: 200px;
+}
+
+.verdict-admin__error {
+  font-size: var(--text-sm);
+  color: var(--verdict-contradicted-text);
+}
+
+/* Bitbucket token status */
+.verdict-admin__token-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  align-self: flex-start;
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.verdict-admin__token-status--ok {
+  background: var(--verdict-verified-bg);
+  color: var(--verdict-verified-text);
+}
+
+.verdict-admin__token-status--warn {
+  background: var(--gate-warn-bg);
+  color: var(--gate-warn-text);
+}
+
+.verdict-admin__token-status--none {
+  background: var(--bg-sunken);
+  color: var(--text-secondary);
+}
+
+.verdict-admin__seed {
+  flex-wrap: wrap;
+}
+
+/* Save bar sticks to the bottom of the page while scrolling */
+.verdict-admin__savebar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-overlay);
+}
+
+@media (max-width: 480px) {
+  .verdict-admin__section-body {
+    padding-left: 0;
+  }
+
+  .verdict-admin__savebar .verdict-inline {
+    width: 100%;
+  }
+
+  .verdict-admin__savebar .verdict-btn {
+    flex: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .verdict-admin__choice {
+    transition: none;
+  }
+}
+
+/* Muted text is exactly 4.5:1 on the info tint, so use the stronger secondary colour there. */
+.verdict-admin__choice.is-selected .verdict-caption {
+  color: var(--text-secondary);
+}
+
+/* Narrowest Jira panels: put the claim's badge under its title instead of squeezing the
+   title to one or two words per line. */
+@media (max-width: 380px) {
+  .verdict-claim__text {
+    flex-basis: calc(100% - 48px);
   }
 }
