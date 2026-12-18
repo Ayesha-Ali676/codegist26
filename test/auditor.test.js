@@ -170,6 +170,37 @@ describe('Auditor rules edge cases', () => {
   });
 });
 
+describe('Auditor rules on the seeded demo site (DEMO-2, DEMO-3)', () => {
+  const pr = (changedFiles, commits = []) => ({
+    pr: { url: 'https://bitbucket.org/x/y/pull-requests/1', changedFiles },
+    commits,
+    testResults: { passed: 9, failed: 0, skipped: 0 },
+  });
+
+  it('does not treat an HTTP status code as the expected number', () => {
+    const [r] = auditWithRules(
+      [{ id: 'c1', text: 'Account locks with HTTP 423 after 5 consecutive failed login attempts.' }],
+      pr([{ path: 'src/auth/lockout.js', patch: '+ const MAX_ATTEMPTS = 10;' }]),
+    );
+    expect(r.verdict).toBe('Contradicted');
+    expect(r.evidence[0].note).toBe('MAX_ATTEMPTS is set to 10 in src/auth/lockout.js, but the requirement says 5');
+  });
+
+  it('finds camelCase test files and names related files when proof is missing', () => {
+    const [r] = auditWithRules(
+      [{ id: 'c1', text: 'Admin can download a CSV export of the last 30 days of audit events.' }],
+      pr([
+        { path: 'src/audit/exportCsv.js', patch: "+ return res.type('text/csv').send(csvRows.join('\\n'));" },
+        { path: 'test/audit/exportCsv.test.js', patch: "+ expect(res.headers['content-type']).toContain('text/csv');" },
+      ]),
+    );
+    expect(r.verdict).toBe('Unverified');
+    const notes = r.evidence.map((e) => e.note).join('\n');
+    expect(notes).toMatch(/test\/audit\/exportCsv\.test\.js/);
+    expect(notes).toMatch(/Related changes in src\/audit\/exportCsv\.js.*nothing in them shows the "30"/);
+  });
+});
+
 describe('Auditor with AI switched on', () => {
   it('lets the AI upgrade a claim the rules could not prove', async () => {
     process.env.VERDICT_AI = 'forge-llm';

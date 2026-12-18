@@ -63,6 +63,11 @@ export function numbersOf(text = '') {
   return new Set(String(text).match(/\b\d+(?:\.\d+)?\b/g) || []);
 }
 
+// HTTP status codes in a requirement ("HTTP 423", "status 429") are not limits or counts.
+function statusCodesOf(text = '') {
+  return new Set([...String(text).matchAll(/\b(?:http|status|code)\s+(\d{3})\b/gi)].map((m) => m[1]));
+}
+
 function lineScore(claimStems, claimNumbers, line) {
   let score = 0;
   for (const n of claimNumbers) {
@@ -74,9 +79,10 @@ function lineScore(claimStems, claimNumbers, line) {
   return score;
 }
 
+// Keeps the original case, so stemsOf() can still split camelCase names (exportCsv -> export, csv).
 function baseName(path = '') {
   const file = path.split('/').pop() || '';
-  return file.replace(/\.(test|spec)(?=\.)/i, '').replace(/\.[^.]+$/, '').toLowerCase();
+  return file.replace(/\.(test|spec)(?=\.)/i, '').replace(/\.[^.]+$/, '');
 }
 
 function splitPatch(patch = '') {
@@ -118,7 +124,13 @@ function preparePr(pullRequest) {
     // Weakened = a weaker check or a skip was added, or checks were removed with nothing put back.
     // Rewriting several checks into fewer, equally strict ones is not weakening.
     const weakened = isTest && removedAsserts.length > 0 && (weakAdded.length > 0 || addedAsserts.length === 0);
-    return { path, added, removed, isTest, addedAsserts, removedAsserts, weakAdded, weakened, base: baseName(path) };
+    const base = baseName(path);
+    return {
+      path, added, removed, isTest, addedAsserts, removedAsserts, weakAdded, weakened,
+      base: base.toLowerCase(),
+      baseStems: stemsOf(base),
+      pathStems: stemsOf(path.replace(/\.[^./]+$/, '')),
+    };
   });
 }
 
@@ -152,7 +164,10 @@ function auditClaim(claim, files, pullRequest) {
         .filter(({ name }) => [...stemsOf(name)].some((s) => claimStems.has(s)));
       // Numbers already used correctly by another setting (e.g. LOCKOUT_MINUTES = 15) are not the expected value.
       const used = new Set(related.filter((c) => claimNumbers.has(c.value)).map((c) => c.value));
-      const expected = [...claimNumbers].filter((n) => !used.has(n));
+      const statusCodes = statusCodesOf(claim.text);
+      const candidates = [...claimNumbers].filter((n) => !statusCodes.has(n));
+      const unused = candidates.filter((n) => !used.has(n));
+      const expected = unused.length ? unused : candidates;
       for (const { name, value } of related.filter((c) => !matchesClaimNumber(c.value, claimNumbers))) {
         contradictions.push({
           type: 'pr',
@@ -163,13 +178,19 @@ function auditClaim(claim, files, pullRequest) {
     }
   }
 
+  // Code files whose path is about this claim (src/audit/exportCsv.js for "CSV export of audit events"),
+  // even if no single changed line proves it. Used only to explain what is missing, never to verify.
+  const nearbyCode = codeFiles.filter(
+    (f) => !matchedCode.includes(f) && [...f.pathStems].filter((s) => claimStems.has(s)).length >= 2,
+  );
+
   // 3. Test files related to this claim: same name as matched code, or named after the claim.
   const matchedBases = new Set(matchedCode.map((f) => f.base));
   const testFiles = files.filter((f) => f.isTest);
   const relatedTests = testFiles.filter(
     (f) =>
       matchedBases.has(f.base) ||
-      [...stemsOf(f.base)].some((s) => claimStems.has(s)) ||
+      [...f.baseStems].some((s) => claimStems.has(s)) ||
       f.addedAsserts.some((l) => lineScore(claimStems, claimNumbers, l) >= 2) ||
       f.removedAsserts.some((l) => lineScore(claimStems, claimNumbers, l) >= 2),
   );
@@ -217,7 +238,17 @@ function auditClaim(claim, files, pullRequest) {
   let missing;
   if (failed > 0) missing = `Test run has ${failed} failing test(s)${results?.summary ? `: ${results.summary}` : ''}`;
   else if (matchedCode.length > 0) missing = 'Code change found, but no test in this PR checks it';
-  else if (hasTestProof) missing = 'A test mentions this, but no matching code change was found';
+  else if (nearbyCode.length > 0) {
+    // Files about this topic changed, but no changed line clearly does what the requirement asks.
+    const names = [...nearbyCode, ...relatedTests].map((f) => f.path).join(', ');
+    const numbers = [...claimNumbers].filter((n) => !statusCodesOf(claim.text).has(n));
+    const numberShown = numbers.some((n) =>
+      [...nearbyCode, ...relatedTests].some((f) => f.added.some((l) => new RegExp(`\\b${n}\\b`).test(l))),
+    );
+    missing = numbers.length > 0 && !numberShown
+      ? `Related changes in ${names}, but nothing in them shows the "${numbers.join('", "')}" from the requirement`
+      : `Related changes in ${names}, but no changed line clearly does what the requirement asks`;
+  } else if (hasTestProof) missing = 'A test mentions this, but no matching code change was found';
   else missing = 'No code change or test in this PR matches this requirement';
   return { verdict: 'Unverified', evidence: [...evidence, { type: 'pr', url: prUrl, note: missing }] };
 }
