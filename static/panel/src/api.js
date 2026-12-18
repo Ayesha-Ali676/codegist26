@@ -292,17 +292,51 @@ export async function saveSettings(nextSettings) {
   return invoke('saveSettings', nextSettings);
 }
 
-export async function seedSampleProject(projectKey = 'DEMO') {
+export async function seedSampleProject(projectKey = '') {
+  const cleanKey = typeof projectKey === 'string' ? projectKey.trim().toUpperCase() : '';
   if (MOCK) {
     await sleep(MOCK_LEDGER_MS);
     if (mockSettingsFailure() === 'seed') {
       throw new Error('Mock: the sample project could not be created.');
     }
+    const prefix = cleanKey || 'DEMO';
     return {
-      issueKey: `${projectKey}-1`,
-      ledgerUrl: 'https://verdict-demo.atlassian.net/wiki/spaces/ENG/pages/mock-ledger-9901',
+      projectKey: prefix,
+      spaceKey: mockSettings.ledgerSpaceKey || 'ENG',
+      issueKey: `${prefix}-1`,
+      createdInJiraCount: 4,
       seeded: true,
+      issues: [
+        {
+          key: `${prefix}-1`,
+          scenario: 'pass',
+          summary: 'Return HTTP 429 with Retry-After header when rate limit exceeded',
+          createdInJira: true,
+          specUrl: 'https://verdict-demo.atlassian.net/wiki/spaces/ENG/pages/101',
+        },
+        {
+          key: `${prefix}-2`,
+          scenario: 'tampered',
+          summary: 'Lock user account after 5 consecutive failed login attempts',
+          createdInJira: true,
+          specUrl: 'https://verdict-demo.atlassian.net/wiki/spaces/ENG/pages/102',
+        },
+        {
+          key: `${prefix}-3`,
+          scenario: 'drifted',
+          summary: 'Export audit logs to CSV with formula-injection escaping',
+          createdInJira: true,
+          specUrl: 'https://verdict-demo.atlassian.net/wiki/spaces/ENG/pages/103',
+        },
+        {
+          key: `${prefix}-4`,
+          scenario: 'spec-defect',
+          summary: 'Session token lifetime and offline mobile validity',
+          createdInJira: true,
+          specUrl: 'https://verdict-demo.atlassian.net/wiki/spaces/ENG/pages/104',
+        },
+      ],
     };
   }
-  return invoke('createSampleProject', { projectKey });
+  return invoke('createSampleProject', cleanKey ? { projectKey: cleanKey } : {});
 }

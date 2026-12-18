@@ -289,27 +289,49 @@ const DEMO_SCENARIOS = [
  */
 export async function createSampleProject({ projectKey, spaceKey } = {}) {
   const settings = await getSettings();
-  const targetProject = projectKey || (await findFirstProjectKey()) || 'DEMO';
-  const targetSpace = spaceKey || settings.ledgerSpaceKey || (await findDefaultSpaceKey()) || 'ENG';
+  const requestedProject = typeof projectKey === 'string' ? projectKey.trim().toUpperCase() : '';
+  const detectedProject = await findFirstProjectKey();
+  const targetProject = requestedProject || detectedProject || 'DEMO';
+
+  const requestedSpace = typeof spaceKey === 'string' ? spaceKey.trim() : '';
+  const detectedSpace = await findDefaultSpaceKey();
+  const targetSpace = requestedSpace || settings.ledgerSpaceKey || detectedSpace || 'ENG';
 
   const issues = [];
   const links = [];
 
   for (const item of DEMO_SCENARIOS) {
-    const createdIssue = await createIssue({
+    let createdIssue = await createIssue({
       projectKey: targetProject,
       summary: item.summary,
       description: item.description,
       acceptanceCriteria: item.acceptanceCriteria,
     });
 
+    if (!createdIssue && detectedProject && detectedProject !== targetProject) {
+      createdIssue = await createIssue({
+        projectKey: detectedProject,
+        summary: item.summary,
+        description: item.description,
+        acceptanceCriteria: item.acceptanceCriteria,
+      });
+    }
+
     const issueKey = createdIssue?.key || item.fallbackKey;
     const specTitle = `Spec — ${issueKey}: ${item.scenario}`;
-    const specPage = await upsertLedgerPage({
+    let specPage = await upsertLedgerPage({
       spaceKey: targetSpace,
       title: specTitle,
       bodyHtml: item.specBodyHtml,
     });
+
+    if (!specPage && detectedSpace && detectedSpace !== targetSpace) {
+      specPage = await upsertLedgerPage({
+        spaceKey: detectedSpace,
+        title: specTitle,
+        bodyHtml: item.specBodyHtml,
+      });
+    }
 
     const specUrl = specPage?.url || null;
     if (specUrl) {
@@ -353,10 +375,12 @@ export async function createSampleProject({ projectKey, spaceKey } = {}) {
   }
 
   return {
-    projectKey: targetProject,
+    projectKey: issues.some((i) => i.createdInJira) ? issues[0].key.split('-')[0] : targetProject,
     spaceKey: targetSpace,
+    issueKey: issues[0]?.key || null,
     issues,
     links,
+    createdInJiraCount: issues.filter((i) => i.createdInJira).length,
     seeded: true,
   };
 }

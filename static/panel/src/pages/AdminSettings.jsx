@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useId, useState } from 'react';
-import { getSettings, saveSettings, seedSampleProject } from '../api.js';
+import { getSettings, openExternal, saveSettings, seedSampleProject } from '../api.js';
 import Alert from '../components/Alert.jsx';
 import Icon from '../components/Icon.jsx';
 import { ErrorState } from '../components/States.jsx';
@@ -500,16 +500,35 @@ function TokenSection({ hasToken, tokenDraft, setTokenDraft, removeToken, setRem
   );
 }
 
+const SCENARIO_LABELS = {
+  pass: { label: 'Clean Pass', color: 'var(--verdict-verified-text)', bg: 'var(--verdict-verified-bg)' },
+  tampered: { label: 'Tampered PR', color: 'var(--verdict-contradicted-text)', bg: 'var(--verdict-contradicted-bg)' },
+  drifted: { label: 'Spec Drift', color: 'var(--verdict-unverified-text)', bg: 'var(--verdict-unverified-bg)' },
+  'spec-defect': { label: 'Spec-Defect', color: 'var(--verdict-specdefect-text)', bg: 'var(--verdict-specdefect-bg)' },
+};
+
 function SampleSection() {
+  const inputId = useId();
+  const [projectKey, setProjectKey] = useState('');
   const [state, setState] = useState({ status: 'idle' }); // idle | seeding | done | error
 
   const handleSeed = async () => {
     setState({ status: 'seeding' });
     try {
-      const res = await seedSampleProject('PROJ');
-      setState({ status: 'done', issueKey: res?.issueKey });
+      const res = await seedSampleProject(projectKey);
+      const issues = Array.isArray(res?.issues) ? res.issues : [];
+      setState({
+        status: 'done',
+        projectKey: res?.projectKey,
+        spaceKey: res?.spaceKey,
+        createdInJiraCount: res?.createdInJiraCount ?? issues.filter((i) => i.createdInJira).length,
+        issues,
+      });
     } catch (err) {
-      setState({ status: 'error', message: messageOf(err, 'The sample project could not be created.') });
+      setState({
+        status: 'error',
+        message: messageOf(err, 'The sample project could not be created.'),
+      });
     }
   };
 
@@ -517,25 +536,114 @@ function SampleSection() {
     <Section
       icon="play"
       title="Sample data"
-      description="Creates demo issues with pull requests and evidence, so you can try Verdict without real work items."
+      description="One-click demo setup: creates 4 Jira issues (Clean Pass, Tampered PR, Spec Drift, Spec-Defect) with linked Confluence specs and synthetic PR evidence."
     >
-      <div className="verdict-inline verdict-admin__seed">
-        <button
-          type="button"
-          className="verdict-btn"
-          onClick={handleSeed}
-          disabled={state.status === 'seeding'}
-        >
-          {state.status === 'seeding' && (
-            <Icon name="spinner" size={14} />
-          )}
-          {state.status === 'seeding' ? 'Creating…' : 'Create sample issues'}
-        </button>
-        <span className="verdict-caption" role="status" aria-live="polite">
-          {state.status === 'done' &&
-            `Created ${state.issueKey || 'the sample issues'} and a sample ledger.`}
-        </span>
+      <div className="verdict-admin__field">
+        <label className="verdict-admin__legend" htmlFor={inputId}>
+          Target Jira project key (optional)
+        </label>
+        <div className="verdict-inline verdict-admin__seed">
+          <input
+            id={inputId}
+            className="verdict-input verdict-admin__input-short verdict-mono"
+            value={projectKey}
+            placeholder="Auto-detect"
+            maxLength={12}
+            onChange={(e) => setProjectKey(e.target.value.toUpperCase())}
+            disabled={state.status === 'seeding'}
+          />
+          <button
+            type="button"
+            className="verdict-btn verdict-btn-primary"
+            onClick={handleSeed}
+            disabled={state.status === 'seeding'}
+          >
+            {state.status === 'seeding' && <Icon name="spinner" size={14} />}
+            {state.status === 'seeding' ? 'Creating 4 demo issues…' : 'Create sample issues'}
+          </button>
+        </div>
+        <p className="verdict-caption">
+          Leave blank to automatically use your first Jira project.
+        </p>
       </div>
+
+      {state.status === 'seeding' && (
+        <Alert tone="info" icon="spinner" title="Setting up demo project…">
+          Creating 4 Jira issues, publishing Confluence spec pages, and seeding synthetic PR evidence.
+        </Alert>
+      )}
+
+      {state.status === 'done' && (
+        <div className="verdict-stack-sm" role="status" aria-live="polite">
+          <Alert
+            tone={state.createdInJiraCount > 0 ? 'success' : 'warning'}
+            icon={state.createdInJiraCount > 0 ? 'checkCircle' : 'warning'}
+            title={
+              state.createdInJiraCount > 0
+                ? `Created ${state.createdInJiraCount} demo issues in project ${state.projectKey}`
+                : 'Demo evidence seeded in storage (no writable Jira project found)'
+            }
+          >
+            {state.createdInJiraCount > 0
+              ? 'Open any issue below in Jira, expand the Verdict panel, and click Run Verdict to see all 4 scenarios.'
+              : 'Enter an existing Jira project key above (for example, KAN or SCRUM) and click Create sample issues again to create live Jira tickets.'}
+          </Alert>
+
+          {state.issues.length > 0 && (
+            <div className="verdict-stack-sm">
+              {state.issues.map((item) => {
+                const badge = SCENARIO_LABELS[item.scenario] || SCENARIO_LABELS.pass;
+                return (
+                  <div
+                    key={item.key}
+                    className="verdict-card"
+                    style={{
+                      padding: '10px 12px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '12px',
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', flex: 1 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <strong className="verdict-mono">{item.key}</strong>
+                        <span
+                          style={{
+                            fontSize: '11px',
+                            fontWeight: 700,
+                            padding: '2px 8px',
+                            borderRadius: '999px',
+                            color: badge.color,
+                            background: badge.bg,
+                          }}
+                        >
+                          {badge.label}
+                        </span>
+                        {!item.createdInJira && (
+                          <span className="verdict-caption">(storage only)</span>
+                        )}
+                      </div>
+                      <span className="verdict-caption">{item.summary}</span>
+                    </div>
+                    {item.specUrl && (
+                      <button
+                        type="button"
+                        className="verdict-btn"
+                        onClick={() => openExternal(item.specUrl)}
+                      >
+                        View Spec
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
       {state.status === 'error' && (
         <Alert tone="danger" icon="errorCircle" title="Couldn't create sample issues" urgent>
           {state.message}

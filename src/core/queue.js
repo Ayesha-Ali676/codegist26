@@ -8,6 +8,7 @@ import { QUEUE_NAME } from '../shared/constants.js';
 import { getContext } from '../integrations/getContext.js';
 import { verify } from '../agents/verify.js';
 import { getSettings, saveVerdict } from './storage.js';
+import { writeLedger } from './ledger.js';
 
 const verifyQueue = new Queue({ key: QUEUE_NAME });
 
@@ -54,6 +55,8 @@ export async function queueConsumer(event) {
 
     const verdict = await verify(context, { issueKey, runId, settings });
     await saveVerdict(verdict);
+    // Automatically publish/update Confluence Evidence Ledger (never throws)
+    await writeLedger(verdict);
     return { ok: true, issueKey, runId, gate: verdict.gate };
   } catch (error) {
     const readableMessage = error?.message || 'Verification pipeline failed unexpectedly';
