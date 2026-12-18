@@ -11,6 +11,7 @@ import { detectDrift } from './driftAgent.js';
 import { detectTampering } from './tamper.js';
 import { computeConfidenceAndGate } from './confidence.js';
 import { assertValidVerdict } from '../shared/schema.js';
+import { fakeVerify, isFakeMode } from './fakeVerify.js';
 
 /**
  * Runs the full Verdict verification pipeline on an aggregated context object.
@@ -22,9 +23,45 @@ import { assertValidVerdict } from '../shared/schema.js';
  * @returns {Promise<object>} Validated verdict matching src/shared/schema.js
  */
 export async function verify(context, { issueKey, runId, settings } = {}) {
-  // TODO(Tayyab): Orchestrate parallel agent execution, retries, and rich evidence synthesis.
+  // VERDICT_FAKE=true: return an example verdict without running any agents.
+  if (isFakeMode()) {
+    return fakeVerify(context, { issueKey, runId });
+  }
+
   const resolvedIssueKey = issueKey || context?.issue?.key || 'UNKNOWN-0';
   const resolvedRunId = runId || `run-${Date.now()}`;
+
+  try {
+    return await runPipeline(context, { issueKey: resolvedIssueKey, runId: resolvedRunId, settings });
+  } catch (error) {
+    // Never crash the queue: return a schema-valid error verdict the UI can show.
+    console.error(`verify failed for ${resolvedIssueKey} (${resolvedRunId}):`, error);
+    return errorVerdict(resolvedIssueKey, resolvedRunId, error?.message || 'Unknown error');
+  }
+}
+
+/**
+ * A schema-valid verdict for a failed run. The message goes in `error`, not in specDefects,
+ * so the panel does not show a crash as a Spec-Defect.
+ */
+export function errorVerdict(issueKey, runId, message) {
+  return {
+    issueKey,
+    runId,
+    status: 'error',
+    error: `Verification failed: ${message}`,
+    overallConfidence: 0,
+    gate: 'warn',
+    claims: [],
+    tamperFlags: [],
+    driftFlags: [],
+    specDefects: [],
+  };
+}
+
+async function runPipeline(context, { issueKey, runId, settings }) {
+  const resolvedIssueKey = issueKey;
+  const resolvedRunId = runId;
 
   const [contractResult, tamperFlags, driftFlags] = await Promise.all([
     runContractAgent(context),
