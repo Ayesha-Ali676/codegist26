@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import ConfidenceMeter from './ConfidenceMeter.jsx';
 import TamperBanner from './TamperBanner.jsx';
 import DriftNotice from './DriftNotice.jsx';
@@ -49,10 +49,12 @@ export default function VerdictPanel({
   isWritingLedger = false,
   ledgerResult,
 }) {
+  const [showPreview, setShowPreview] = useState(false);
   const gate = GATE_COPY[verdict.gate] ? verdict.gate : 'warn';
   const copy = GATE_COPY[gate];
   const tally = tallyClaims(verdict.claims);
   const busy = Boolean(isRunning || isWritingLedger);
+  const confidencePct = Math.round(Number(verdict.overallConfidence ?? 0) * 100);
 
   return (
     <div className="verdict-stack">
@@ -102,6 +104,14 @@ export default function VerdictPanel({
             </button>
             <button
               type="button"
+              className="verdict-btn"
+              onClick={() => setShowPreview((prev) => !prev)}
+            >
+              <Icon name="document" size={14} />
+              {showPreview ? 'Hide ledger preview' : 'Preview ledger'}
+            </button>
+            <button
+              type="button"
               className="verdict-btn verdict-btn-primary"
               onClick={busy ? undefined : onWriteLedger}
               aria-disabled={busy}
@@ -116,6 +126,87 @@ export default function VerdictPanel({
           Run <code>{verdict.runId}</code>
         </div>
       </section>
+
+      {showPreview && (
+        <section className="verdict-card verdict-stack-sm" aria-label="Evidence ledger preview">
+          <div className="verdict-row">
+            <div>
+              <span className="verdict-label">Confluence Page Preview</span>
+              <h3 className="verdict-heading" style={{ margin: '2px 0 0' }}>
+                Evidence of Done — {verdict.issueKey}
+              </h3>
+            </div>
+            <button
+              type="button"
+              className="verdict-btn verdict-btn-primary"
+              onClick={busy ? undefined : onWriteLedger}
+              aria-disabled={busy}
+            >
+              {isWritingLedger ? 'Publishing…' : 'Publish to Confluence'}
+            </button>
+          </div>
+
+          <p className="verdict-caption" style={{ margin: 0 }}>
+            <strong>Gate:</strong> {String(gate).toUpperCase()} · <strong>Confidence:</strong>{' '}
+            {confidencePct}% · <strong>Run ID:</strong> <code>{verdict.runId}</code>
+          </p>
+
+          <div style={{ overflowX: 'auto' }}>
+            <table
+              style={{
+                width: '100%',
+                borderCollapse: 'collapse',
+                fontSize: '12px',
+              }}
+            >
+              <thead>
+                <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border-default)' }}>
+                  <th style={{ padding: '6px' }}>ID</th>
+                  <th style={{ padding: '6px' }}>Claim</th>
+                  <th style={{ padding: '6px' }}>Verdict</th>
+                  <th style={{ padding: '6px' }}>Skeptic Note</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(verdict.claims || []).map((c) => (
+                  <tr key={c.id} style={{ borderBottom: '1px solid var(--border-default)' }}>
+                    <td style={{ padding: '6px' }}>
+                      <code>{c.id}</code>
+                    </td>
+                    <td style={{ padding: '6px' }}>{c.text}</td>
+                    <td style={{ padding: '6px' }}>
+                      <VerdictBadge verdict={c.verdict} subtle />
+                    </td>
+                    <td style={{ padding: '6px' }}>{c.skepticNote || '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {(verdict.tamperFlags?.length > 0 ||
+            verdict.driftFlags?.length > 0 ||
+            verdict.specDefects?.length > 0) && (
+            <div className="verdict-caption">
+              {verdict.tamperFlags?.length > 0 && (
+                <div>
+                  <strong>Tamper Flags:</strong> {verdict.tamperFlags.join('; ')}
+                </div>
+              )}
+              {verdict.driftFlags?.length > 0 && (
+                <div>
+                  <strong>Drift Flags:</strong> {verdict.driftFlags.join('; ')}
+                </div>
+              )}
+              {verdict.specDefects?.length > 0 && (
+                <div>
+                  <strong>Spec Defects:</strong> {verdict.specDefects.join('; ')}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      )}
 
       {ledgerResult && (
         <Alert tone="success" icon="checkCircle" title="Evidence ledger published">
