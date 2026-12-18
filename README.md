@@ -1,34 +1,131 @@
-# Verdict
+# Verdict — Verifiable Proof of "Done" for Jira, Confluence, Bitbucket & Rovo
 
-**Verdict** is an Atlassian Forge app built for **Codegeist 2026** (*Apps for Software Teams*, targeting Best Rovo Agents, Best MCP, Best Marketplace, and Teamwork Graph).
+> **Codegeist 2026** · Category: **Apps for Software Teams**  
+> **Bonus Targets:** Best Rovo Agents · Best App with Atlassian MCP · Best Marketplace · Best Teamwork Graph
 
-Verdict checks whether a Jira issue marked **Done** is genuinely done. It gathers context from the Jira issue, its linked Confluence specification, and its Bitbucket Pull Request (diff, commits, and test results), runs a multi-stage verification pipeline, and returns a structured verdict per acceptance criterion:
+[![Node 20+](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Atlassian Forge](https://img.shields.io/badge/Atlassian-Forge-0052CC?logo=atlassian&logoColor=white)](https://developer.atlassian.com/platform/forge/)
+[![Tests](https://img.shields.io/badge/Tests-72%20Passing-1F845A)](#testing--verification)
 
-- **Verified** — implemented and backed by passing, intact evidence.
-- **Unverified** — missing or insufficient PR/test evidence.
-- **Contradicted** — PR behavior or tests directly conflict with the criterion.
-- **Spec-Defect** — the acceptance criteria themselves are ambiguous or contradictory.
+**[🚀 1-Click Production Install (Jira + Confluence)](https://developer.atlassian.com/console/install/fc6701bb-a8aa-4386-af06-1ebe1d549fd5?signature=AYABeIJRwG1E74iDExik5MtpHdEAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB80jOFe4UKMPQxElU1tY1TAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDLS3Z4YUylKlipk0yAIBEIA7R1xpy5diUqmtKveE%2FwTwVIbqO%2F84TvYs1PeweC9YAoKvPCAVAI%2FLNOXFlJIp7dughlPitKyGnnAq8SEAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgGrAmLB099d4wBHmL%2FHWf%2BKAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQM6t4g8n0PnvTCePqiAgEQgDseYFyXm48Kh%2BJZGJ8AXxEFkq2Q5ufyp%2BWHbvMviGsMfepNfLR3F8%2BORy%2B7I5XTCOSwfyVaZ8crp4C2wAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAWnuHWo25s54ADjBSQxlJTMAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAwuSIm%2BByHqwSrF8o0CARCAO3%2B4wqbXahs39%2FkhdsIRTNRLaNflNJuLIo%2BR%2BITEf%2FveaFSj4bBNNYbXnzOoVlSPW1FdlIy2XlrJubkcAgAAAAAMAAAQAAAAAAAAAAAAAAAAAKYv5q7tvxQR%2Bg06aZQ78uL%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADIEYLDHXuuCKIT%2Fa9moUb%2B930kCjw%2Bosu3lB9ymWX0H00CADON3F%2FFni%2FKUluUcP4D%2BflnZltU6SHfgniFEyonIKic%3D&product=confluence&product=jira)** · **[Judge Setup Guide](docs/JUDGE_SETUP.md)** · **[5-Minute Demo Script](docs/DEMO_SCRIPT.md)**
 
-Verdict also performs deterministic checks for **tampering** (tests or acceptance criteria modified or weakened in the same PR) and **drift** (criteria edited after work started, or Done set before the PR merged), publishes a **Confluence evidence ledger** page, can **block the Jira Done transition** via a workflow validator, and exposes a **Rovo MCP tool** (`verify_before_done`) so external coding agents can self-check before claiming done.
+---
 
-> **Judges & Reviewers — 1-Click Production Install:** [Install Verdict on Atlassian Cloud (Jira + Confluence)](https://developer.atlassian.com/console/install/fc6701bb-a8aa-4386-af06-1ebe1d549fd5?signature=AYABeIJRwG1E74iDExik5MtpHdEAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB80jOFe4UKMPQxElU1tY1TAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDLS3Z4YUylKlipk0yAIBEIA7R1xpy5diUqmtKveE%2FwTwVIbqO%2F84TvYs1PeweC9YAoKvPCAVAI%2FLNOXFlJIp7dughlPitKyGnnAq8SEAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgGrAmLB099d4wBHmL%2FHWf%2BKAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQM6t4g8n0PnvTCePqiAgEQgDseYFyXm48Kh%2BJZGJ8AXxEFkq2Q5ufyp%2BWHbvMviGsMfepNfLR3F8%2BORy%2B7I5XTCOSwfyVaZ8crp4C2wAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAWnuHWo25s54ADjBSQxlJTMAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAwuSIm%2BByHqwSrF8o0CARCAO3%2B4wqbXahs39%2FkhdsIRTNRLaNflNJuLIo%2BR%2BITEf%2FveaFSj4bBNNYbXnzOoVlSPW1FdlIy2XlrJubkcAgAAAAAMAAAQAAAAAAAAAAAAAAAAAKYv5q7tvxQR%2Bg06aZQ78uL%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADIEYLDHXuuCKIT%2Fa9moUb%2B930kCjw%2Bosu3lB9ymWX0H00CADON3F%2FFni%2FKUluUcP4D%2BflnZltU6SHfgniFEyonIKic%3D&product=confluence&product=jira) — then follow [docs/JUDGE_SETUP.md](docs/JUDGE_SETUP.md).
+## The Problem
 
-## Architecture & Ownership
+Software teams increasingly delegate tickets to AI coding agents and fast-moving contributors — yet **"Done" in Jira is still just a status label with zero proof behind it.** Tests can be weakened in the same PR to make CI green, acceptance criteria can quietly drift after work starts, or specifications can contradict themselves. Teams discover broken "Done" work days later in production.
+
+## What Verdict Does
+
+**Verdict** turns Jira's *Done* status from an honour system into verifiable engineering evidence. It gathers the Jira issue & changelog, its linked Confluence specification, Bitbucket PR diffs/commits/test results, and optional Teamwork Graph context — then runs an asynchronous multi-agent verification pipeline to score every requirement:
+
+| Claim Verdict | Meaning |
+| --- | --- |
+| **Verified** | Implemented and backed by passing, intact PR/test evidence. |
+| **Unverified** | Missing or insufficient PR, commit, or test proof. |
+| **Contradicted** | PR code or tests directly conflict with the criterion, or assertions were weakened. |
+| **Spec-Defect** | Acceptance criteria themselves are ambiguous or mutually contradictory. |
+
+Beyond claim auditing, Verdict provides:
+- **Deterministic Tamper Detection**: Catches deleted/skipped tests, weakened assertions, removed security guards, disabled TLS checks, loosened thresholds, and modified criteria files in the same PR (with a `0.45` serious tamper confidence ceiling).
+- **Deterministic Timeline Drift Detection**: Flags acceptance criteria edited after work started and issues marked *Done* before the PR merged.
+- **6-Factor Explainable Confidence Score**: Combines verdict support (`0.55`), evidence completeness (`0.20`), and evidence quality (`0.25`) minus explicit skeptic, tamper, drift, and spec-defect penalties.
+- **Confluence Evidence Ledger**: Preview the structured `Evidence of Done — <issueKey>` report inside Jira, then publish/update it idempotently in Confluence via Confluence REST API v2.
+- **Jira Done Gate (`jira:workflowValidator`)**: Configurable `Warn` or `Block` mode that prevents moving an issue to *Done* when claims fail or tampering is detected.
+- **Rovo Agent (`Verdict Auditor`) & Rovo MCP (`verify_before_done`)**: Let humans audit issues natively in Rovo Chat and let external coding agents (Claude Code, Cursor, etc.) self-check via MCP *before* claiming done.
+
+---
+
+## Judge Quick-Start (Zero CLI, Works on Any Empty Site)
+
+Judges can test Verdict end-to-end in under **2 minutes** with **no Bitbucket setup and no API keys**:
+
+1. **Install Verdict (1 Click)**  
+   Open the **[Production Install Link](https://developer.atlassian.com/console/install/fc6701bb-a8aa-4386-af06-1ebe1d549fd5?signature=AYABeIJRwG1E74iDExik5MtpHdEAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB80jOFe4UKMPQxElU1tY1TAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDLS3Z4YUylKlipk0yAIBEIA7R1xpy5diUqmtKveE%2FwTwVIbqO%2F84TvYs1PeweC9YAoKvPCAVAI%2FLNOXFlJIp7dughlPitKyGnnAq8SEAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgGrAmLB099d4wBHmL%2FHWf%2BKAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQM6t4g8n0PnvTCePqiAgEQgDseYFyXm48Kh%2BJZGJ8AXxEFkq2Q5ufyp%2BWHbvMviGsMfepNfLR3F8%2BORy%2B7I5XTCOSwfyVaZ8crp4C2wAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAWnuHWo25s54ADjBSQxlJTMAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAwuSIm%2BByHqwSrF8o0CARCAO3%2B4wqbXahs39%2FkhdsIRTNRLaNflNJuLIo%2BR%2BITEf%2FveaFSj4bBNNYbXnzOoVlSPW1FdlIy2XlrJubkcAgAAAAAMAAAQAAAAAAAAAAAAAAAAAKYv5q7tvxQR%2Bg06aZQ78uL%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADIEYLDHXuuCKIT%2Fa9moUb%2B930kCjw%2Bosu3lB9ymWX0H00CADON3F%2FFni%2FKUluUcP4D%2BflnZltU6SHfgniFEyonIKic%3D&product=confluence&product=jira)**, select your Atlassian Cloud site, keep both **Jira** and **Confluence** checked, and click **Install**.
+2. **Generate 4 Demo Issues (1 Click)**  
+   In Jira, open **Settings (⚙) → Apps → Verdict Settings**, scroll to **Sample data**, and click **Create sample issues** (leave project key blank to auto-detect your first Jira project). Verdict creates 4 live Jira issues seeded with realistic PR diffs, commits, test results, and timelines:
+   - **DEMO-1 (Clean Pass)** — all criteria verified (`GATE: PASS`, 100% confidence)
+   - **DEMO-2 (Tampered PR)** — weakened test assertion + raised lockout threshold (`GATE: BLOCK`, red Tampering banner)
+   - **DEMO-3 (Spec Drift)** — acceptance criteria edited after work started & Done before PR merge (`GATE: WARN`, Timeline drift banner)
+   - **DEMO-4 (Spec-Defect)** — mutually contradictory acceptance criteria (`GATE: BLOCK`, Spec-Defect notice)
+3. **Run Verdict & Publish the Confluence Evidence Ledger**  
+   Click **Open in Jira** on any demo card → click the **Verdict** icon (`▲`) beneath the issue title → click **Run Verdict**. Click **Preview ledger** to inspect the report, then click **Publish to Confluence** to create a live `Evidence of Done — <issueKey>` page in Confluence.
+4. **Explore Done Gate, Rovo Agent & MCP (Optional)**  
+   - Attach **Verdict Done Gate** (`jira:workflowValidator`) to any Jira *Done* transition and set **Gate mode = Block** in Verdict Settings.
+   - Open **Rovo Chat → Verdict Auditor** to run or explain verdicts in plain language.
+   - Inspect `rovo:mcp` (`verify_before_done`) in `manifest.yml` for external coding-agent pre-flight checks.
+
+> Full step-by-step instructions (including self-hosting and offline UI preview) are in **[docs/JUDGE_SETUP.md](docs/JUDGE_SETUP.md)**.
+
+---
+
+## Architecture & Forge Modules
+
+```mermaid
+flowchart LR
+  UI["Jira Issue Panel & Admin Settings (Custom UI)"] --> Resolver["Forge Resolver (src/resolvers)"]
+  Rovo["Rovo Agent & Rovo MCP (verify_before_done)"] --> QueueAPI["runVerdict() → @forge/events Queue"]
+  Resolver --> QueueAPI
+  QueueAPI --> Consumer["Async Queue Consumer (src/core/queue.js)"]
+  Consumer --> Context["getContext() — Jira, Confluence, Bitbucket, Teamwork Graph"]
+  Context --> Pipeline["verify() — Contract → Auditor → Skeptic + Tamper + Drift + Confidence"]
+  Pipeline --> Storage["Forge KVS (@forge/kvs) + Schema Validator"]
+  Storage --> Ledger["Confluence v2 Evidence Ledger"]
+  Storage --> Gate["Jira Done Gate (jira:workflowValidator)"]
+  Storage --> UI
+```
+
+### Forge Modules Declared in `manifest.yml`
+
+| Module | Key | Purpose |
+| --- | --- | --- |
+| `jira:issuePanel` | `verdict-issue-panel` | React + Vite Custom UI showing confidence, claim verdicts, evidence links, tamper/drift/spec-defect alerts, and Confluence ledger preview/export |
+| `jira:adminPage` | `verdict-admin-page` | Site-wide Done Gate mode (`Warn`/`Block`), confidence threshold slider, audited projects, Confluence space, write-only Bitbucket token, and 1-click demo generator |
+| `jira:workflowValidator` | `verdict-done-gate` | Blocks or warns on Jira transitions to *Done* based on stored verdict and admin policy |
+| `rovo:agent` | `verdict-agent` | **Verdict Auditor** conversational agent in Rovo Chat with `run`, `status`, and `ledger` actions |
+| `rovo:mcp` | `verdict-mcp-server` | Exposes `verify_before_done` MCP tool for external coding agents |
+| `consumer` + `@forge/events` | `verdict-queue-consumer` | Runs the long-running verification pipeline asynchronously outside the 25s Forge resolver timeout |
+| `@forge/kvs` | `storage:app` | Stores validated verdict JSONs, run history, settings, Bitbucket token, and seeded demo evidence |
+
+---
+
+## Team Ownership
 
 | Folder / File | Owner | Responsibility |
 | --- | --- | --- |
 | `manifest.yml` | **Ayesha** | All Forge modules, scopes, queues, Rovo agent, MCP, and handlers (request changes, do not edit directly) |
 | `src/index.js` | **Ayesha** | Single export barrel for all Forge handlers |
 | `src/integrations/` | **Ayesha** | Only files allowed to call Atlassian APIs (`jira.js`, `confluence.js`, `bitbucket.js`, `teamworkGraph.js`, `getContext.js`) |
-| `src/core/` | **Ayesha** | Async queue dispatch (`runVerdict.js`, `queue.js`), Forge KVS storage (`storage.js`), Confluence ledger (`ledger.js`), demo seeder (`sampleProject.js`) |
+| `src/core/` | **Ayesha** | Async queue dispatch (`runVerdict.js`, `queue.js`), Forge KVS storage (`storage.js`), Confluence v2 ledger (`ledger.js`), 1-click demo seeder (`sampleProject.js`) |
 | `src/gate/doneGate.js` | **Ayesha** | `jira:workflowValidator` handler for the Done transition gate |
 | `src/mcp/verifyBeforeDone.js` | **Ayesha** | `rovo:mcp` `verify_before_done` tool handler |
 | `src/rovo/agentActions.js` | **Ayesha** | `rovo:agent` action handlers |
-| `src/resolvers/index.js` | **Ayesha** | Custom UI backend resolver (only door from UI to backend) |
+| `src/resolvers/index.js` | **Ayesha** | Custom UI backend resolver (only door from UI to backend, with Jira admin guard) |
 | `src/shared/` | **Hina** | Shared verdict schema & validator, constants, and sample fixtures |
-| `src/agents/` | **Hina + Tayyab** | Pipeline orchestration (`verify.js` - Tayyab), `auditorAgent.js` + `auditorRules.js` (Tayyab), `model.js` (Tayyab), `fakeVerify.js` (Tayyab), `contractAgent.js` (Hina), `skepticAgent.js` (Hina), `driftAgent.js` (Hina), `tamper.js` (Hina), `confidence.js` (Hina) |
-| `static/panel/` | **Shiza** | React + Vite Custom UI (`IssuePanel`, `AdminSettings`, components, `MOCK` fixture mode) |
-| `test/` | **Hina + Tayyab** | Vitest unit tests (`schema`, `tamper`, `drift` - Hina; `auditor`, `fakeVerify` - Tayyab) and gold evaluation cases (Hina) |
+| `src/agents/` | **Hina + Tayyab** | Pipeline orchestration (`verify.js` - Tayyab), `auditorAgent.js` & `auditorRules.js` (Tayyab), `model.js` & `fakeVerify.js` (Tayyab), `contractAgent.js` (Hina), `skepticAgent.js` (Hina), `driftAgent.js` (Hina), `tamper.js` (Hina), `confidence.js` (Hina) |
+| `verdict-hina/` | **Hina** | Python reference specification, 20-case gold evaluation set, and quality reports |
+| `static/panel/` | **Shiza** | React + Vite Custom UI (`IssuePanel`, `AdminSettings`, `StyleGuide`, components, dark mode, `MOCK` fixture mode) |
+| `test/` | **Hina + Team** | Vitest unit & integration suite (72 tests across 11 files) |
+
+---
+
+## Testing & Verification
+
+```bash
+# Run all 72 unit, integration, auditor, ledger, and gold tests
+npm test
+
+# Build the Custom UI production bundle (static/panel/build/)
+npm run build:ui
+
+# Lint JS/JSX sources
+npm run lint
+
+# Validate Forge manifest & scopes
+forge lint
+```
+
+---
 
 ## Setup
 
@@ -60,69 +157,16 @@ Prerequisite: Node.js 20 or later (`node --version`).
 - Shiza: no Forge needed. cd static/panel && npm install && npm run dev
   with MOCK=true.
 - Hina: no Forge needed. npm install && npx vitest.
-- Tayyab: no Forge needed for the pipeline. npm install && npx vitest.
+- Tayyab: Forge only when testing real Rovo calls.
 
 ## Warning
 `forge register` writes its own app ID into manifest.yml. Only Ayesha's app
 ID is committed. If anyone else registers, revert that manifest change
 before pushing.
 
-## Agent pipeline (Tayyab)
-
-`verify(context)` runs the agents in order and returns one verdict that matches `src/shared/schema.js`:
-
-1. **Contract Agent** (Hina) turns the acceptance criteria into claims.
-2. **Auditor Agent** (Tayyab) checks each claim against the PR's code changes, test changes, commits and test results.
-3. **Skeptic Agent** (Hina) challenges the result; tamper, drift and confidence rules set the gate.
-
-### What the Auditor catches
-
-The Auditor works with plain rules first (`auditorRules.js`), so it is free, needs no AI and gives the same answer every time:
-
-- **Wrong settings:** the ticket says 5 attempts but the code sets `MAX_ATTEMPTS = 10`. Units are understood (15 minutes = `900000` ms), and loop counters or ordinary object fields are ignored.
-- **Weakened tests:** a check replaced by a weaker one (`toBe(423)` → `toBeGreaterThanOrEqual(400)`), a skipped test, or checks deleted with nothing put back.
-- **Failing test runs**, and **suspicious commits** such as "adjust test to pass CI".
-- **Proof:** a claim is Verified only when matching code AND a matching test are found and no test fails. Otherwise it is Unverified, with a note saying exactly what is missing.
-
-Every piece of evidence links to the PR file (`…/pull-requests/42#chg-<path>`) or the commit.
-
-On the demo ticket (`src/shared/fixtures/context.sample.json`, PROJ-12) the lockout claim comes out **Contradicted** with three pieces of evidence: the wrong `MAX_ATTEMPTS`, the weakened test and the "adjust threshold test to pass CI" commit.
-
-### Switches (environment variables)
-
-| Variable | Default | What it does |
-| --- | --- | --- |
-| `VERDICT_FAKE` | off | `true` makes `verify()` return an example verdict straight away, with no agents. Picked by issue key: PROJ-10 pass, PROJ-12 contradicted, PROJ-19 spec-defect; other keys always get the same one of the three. On Forge: `forge variables set VERDICT_FAKE true` |
-| `VERDICT_AI` | off | Turns on the AI layer in `model.js`. Off = rules only (free). The AI can never overrule a Contradicted finding, and if it fails the rules answer stands. |
-
-### Errors
-
-`verify()` never throws. On failure it returns a schema-valid verdict with `status: "error"` and the message in an `error` field (not in `specDefects`).
-
-### Model layer and Rovo
-
-A Forge backend function cannot call a Rovo agent and get an answer back (there is no such API today), so `model.js` sends AI calls through a pluggable `askModel()` with 3 tries, a 20-second timeout and JSON clean-up. AI stays off until the team chooses a model (for example Forge LLM). `invokeRovoModel()` is kept so the Contract and Skeptic agents keep working.
-
-### Tests
-
-`test/auditor.test.js` (29 tests) and `test/fakeVerify.test.js` (8 tests) cover the demo ticket, the gold cases, false-alarm cases, the AI switch and error handling.
-
-On Windows, `npm test` and `npm run lint` fail if the folder path contains `&` (for example "Inovix & Co"). Run them directly instead:
-
-```
-node node_modules/vitest/vitest.mjs run
-ESLINT_USE_FLAT_CONFIG=false node node_modules/eslint/bin/eslint.js src test
-```
-
-### Needs from others
-
-- **Ayesha:** `getPullRequest()` in `bitbucket.js` returns `changedFiles: []`, so for a live Bitbucket PR the Auditor has no code changes to read (seeded demo evidence works). It needs the PR diff (path + patch per file).
-
-### Input shape
-
-The Auditor reads `getContext()`'s shape: `{ issue, pr: { url, changedFiles }, commits, testResults, ... }`. The older `{ pullRequest: { commits, testResults } }` shape still works. Claims the Contract Agent marks with `specDefect: true` come out as **Spec-Defect**, and the AI cannot overrule them.
+---
 
 ## Additional Documentation
 
-- [Judge Setup Guide](docs/JUDGE_SETUP.md) — step-by-step installation on an empty Atlassian site.
+- [Judge Setup Guide](docs/JUDGE_SETUP.md) — 1-click install link + step-by-step evaluation guide for an empty Atlassian site.
 - [Demo Script](docs/DEMO_SCRIPT.md) — 5-minute walkthrough script for Codegeist 2026.
