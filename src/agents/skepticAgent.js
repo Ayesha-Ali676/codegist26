@@ -74,6 +74,17 @@ export async function runSkepticAgent({
       };
     }
 
+    if (claim.verdict === 'Contradicted') {
+      const tamperSuffix =
+        tamperFlags.length > 0 ? ` Tamper signal: ${tamperFlags[0]}.` : '';
+      return {
+        ...claim,
+        skepticNote:
+          claim.skepticNote ||
+          `Skeptic confirmed contradiction: evidence conflicts with this requirement.${tamperSuffix}`,
+      };
+    }
+
     if (claim.verdict === 'Unverified' && !claim.skepticNote) {
       return {
         ...claim,

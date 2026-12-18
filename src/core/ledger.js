@@ -4,7 +4,7 @@
  * OWNER: Ayesha
  */
 
-import { upsertLedgerPage } from '../integrations/confluence.js';
+import { findDefaultSpaceKey, upsertLedgerPage } from '../integrations/confluence.js';
 import { getSettings, getVerdict, saveVerdict } from './storage.js';
 
 /**
@@ -121,11 +121,22 @@ export async function writeLedger(verdictJson) {
     const timestamp = verdictJson.updatedAt || new Date().toISOString();
     const bodyHtml = formatLedgerHtml(verdictJson, timestamp);
 
-    const page = await upsertLedgerPage({
+    let page = await upsertLedgerPage({
       spaceKey: settings.ledgerSpaceKey,
       title,
       bodyHtml,
     });
+
+    if (!page?.url) {
+      const detectedSpace = await findDefaultSpaceKey();
+      if (detectedSpace && detectedSpace !== settings.ledgerSpaceKey) {
+        page = await upsertLedgerPage({
+          spaceKey: detectedSpace,
+          title,
+          bodyHtml,
+        });
+      }
+    }
 
     if (!page?.url) {
       console.error(`writeLedger: Confluence upsert returned no URL for ${verdictJson.issueKey}`);

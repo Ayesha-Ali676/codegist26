@@ -269,7 +269,13 @@ export async function writeLedger(issueKey) {
     };
   }
 
-  return invoke('writeLedger', { issueKey });
+  const res = await invoke('writeLedger', { issueKey });
+  if (!res || typeof res !== 'object' || !res.url) {
+    throw new Error(
+      'Could not publish to Confluence. Check your Confluence space key in Verdict Settings and confirm Verdict is installed in Confluence.'
+    );
+  }
+  return res;
 }
 
 // MOCK only: ?settingsFail=load|save|forbidden|seed tries the admin page's error states.
