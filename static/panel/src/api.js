@@ -8,11 +8,16 @@ import passFixture from '../../../src/shared/fixtures/verdict.pass.json';
 import contradictedFixture from '../../../src/shared/fixtures/verdict.contradicted.json';
 import specDefectFixture from '../../../src/shared/fixtures/verdict.specdefect.json';
 import { DEFAULT_SETTINGS } from '../../../src/shared/constants.js';
+// UI-only demo cases (not in src/shared, which Hina owns): one problem each.
+import tamperedFixture from './mocks/verdict.tampered.json';
+import driftFixture from './mocks/verdict.drift.json';
 
 const MOCK_FIXTURES = {
   contradicted: contradictedFixture,
   pass: passFixture,
   specdefect: specDefectFixture,
+  tampered: tamperedFixture,
+  drift: driftFixture,
 };
 
 function isForgeEnvironment() {
@@ -22,7 +27,15 @@ function isForgeEnvironment() {
   return Boolean(window.__bridge || window.parent !== window);
 }
 
+// Dev server only: ?mock=1 forces MOCK even inside an iframe (to preview Jira-sized frames).
+// import.meta.env.DEV is false in production builds, so this can never switch on in Jira.
+const devForceMock =
+  import.meta.env.DEV &&
+  typeof window !== 'undefined' &&
+  new URLSearchParams(window.location.search).get('mock') === '1';
+
 export const MOCK =
+  devForceMock ||
   import.meta.env.VITE_VERDICT_MOCK === 'true' ||
   (import.meta.env.VITE_VERDICT_MOCK !== 'false' && !isForgeEnvironment());
 
@@ -46,9 +59,21 @@ let mockRunningRunId = null;
 let mockReadyAt = 0;
 let mockSettings = { ...DEFAULT_SETTINGS };
 
+// MOCK timings: long enough to see loading / running / publishing states.
+const MOCK_LOAD_MS = 500;
+const MOCK_RUN_MS = 3500;
+const MOCK_LEDGER_MS = 1200;
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 /**
  * Sets the active fixture scenario when running with MOCK=true.
- * @param {'contradicted' | 'pass' | 'specdefect' | 'empty'} scenario
+ * Fixture scenarios: 'contradicted' | 'pass' | 'specdefect' | 'tampered' | 'drift' | 'empty'.
+ * Failure scenarios (show the contradicted fixture first):
+ *   'runerror' — a new run ends with status "error"
+ *   'stuck'    — a new run never finishes (use ?pollTimeout=10 to see the timeout quickly)
+ *   'loadfail' — loading the latest verdict throws
+ *   'ledgerfail' — writing the evidence ledger throws
  */
 export function setMockScenario(scenario) {
   activeMockScenario = scenario;
@@ -112,13 +137,48 @@ export function setMockColorMode(mode) {
 }
 
 /**
+ * Returns the URL if it is an absolute http(s) link, otherwise null.
+ * Evidence URLs come from PRs, Jira and Confluence, so anything else (javascript:, data:) is dropped.
+ * @param {unknown} url
+ */
+export function safeHttpUrl(url) {
+  if (typeof url !== 'string' || url.trim() === '') {
+    return null;
+  }
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Opens a link in a new tab. Inside Jira, Custom UI iframes cannot open tabs themselves,
+ * so this goes through router.open() (Jira shows its own "leaving Atlassian" prompt for
+ * external sites).
+ */
+export async function openExternal(url) {
+  const safe = safeHttpUrl(url);
+  if (!safe) {
+    return;
+  }
+  if (MOCK) {
+    window.open(safe, '_blank', 'noopener,noreferrer');
+    return;
+  }
+  const { router } = await loadBridge();
+  await router.open(safe);
+}
+
+/**
  * Triggers an async verification run; always returns { issueKey, runId, status: "running" }.
  */
 export async function runVerdict(issueKey, prUrl) {
   if (MOCK) {
-    // TODO(Shiza): Keep mock polling delay realistic for UI animation testing.
+    await sleep(300);
     mockRunningRunId = `run-mock-${Date.now().toString().slice(-4)}`;
-    mockReadyAt = Date.now() + 700;
+    mockReadyAt = Date.now() + MOCK_RUN_MS;
     return {
       issueKey: issueKey || 'PROJ-12',
       runId: mockRunningRunId,
@@ -134,30 +194,43 @@ export async function runVerdict(issueKey, prUrl) {
  */
 export async function getVerdict(issueKey, runId) {
   if (MOCK) {
-    if (activeMockScenario === 'empty') {
-      return null;
+    const scenario = activeMockScenario;
+    const base = MOCK_FIXTURES[scenario] || contradictedFixture;
+    const isActiveRun = Boolean(runId) && runId === mockRunningRunId;
+
+    if (!isActiveRun) {
+      // Initial load of the latest stored verdict.
+      await sleep(MOCK_LOAD_MS);
+      if (scenario === 'loadfail') {
+        throw new Error('Mock: the getVerdict resolver could not be reached (HTTP 503).');
+      }
+      return scenario === 'empty' ? null : { ...base };
     }
 
-    if (runId && runId === mockRunningRunId && Date.now() < mockReadyAt) {
+    const empty = {
+      issueKey: base.issueKey,
+      runId,
+      overallConfidence: 0,
+      gate: 'warn',
+      claims: [],
+      tamperFlags: [],
+      driftFlags: [],
+      specDefects: [],
+    };
+
+    if (scenario === 'stuck' || Date.now() < mockReadyAt) {
+      return { ...empty, status: 'running' };
+    }
+    if (scenario === 'runerror') {
+      const error = 'Mock: Rovo model call timed out after 3 retries';
       return {
-        issueKey: issueKey || 'PROJ-12',
-        runId,
-        status: 'running',
-        overallConfidence: 0,
-        gate: 'warn',
-        claims: [],
-        tamperFlags: [],
-        driftFlags: [],
-        specDefects: [],
+        ...empty,
+        status: 'error',
+        error,
+        specDefects: [`Pipeline execution error: ${error}`],
       };
     }
-
-    const base = MOCK_FIXTURES[activeMockScenario] || contradictedFixture;
-    return {
-      ...base,
-      issueKey: issueKey || base.issueKey,
-      runId: runId || base.runId,
-    };
+    return { ...base, runId };
   }
 
   return invoke('getVerdict', { issueKey, runId });
@@ -168,6 +241,10 @@ export async function getVerdict(issueKey, runId) {
  */
 export async function writeLedger(issueKey) {
   if (MOCK) {
+    await sleep(MOCK_LEDGER_MS);
+    if (activeMockScenario === 'ledgerfail') {
+      throw new Error('Mock: Confluence returned 403 — space ENG is not writable by the app.');
+    }
     return {
       pageId: 'mock-ledger-9901',
       title: `Verdict Ledger — ${issueKey || 'PROJ-12'}`,
@@ -178,8 +255,21 @@ export async function writeLedger(issueKey) {
   return invoke('writeLedger', { issueKey });
 }
 
+// MOCK only: ?settingsFail=load|save|forbidden|seed tries the admin page's error states.
+function mockSettingsFailure() {
+  if (typeof window === 'undefined') {
+    return '';
+  }
+  return new URLSearchParams(window.location.search).get('settingsFail') || '';
+}
+
 export async function getSettings() {
   if (MOCK) {
+    await sleep(MOCK_LOAD_MS);
+    if (mockSettingsFailure() === 'load') {
+      throw new Error('Mock: settings storage is unavailable.');
+    }
+    // Like the real resolver, this includes the stored token; the UI must drop it.
     return { ...mockSettings };
   }
   return invoke('getSettings');
@@ -187,6 +277,15 @@ export async function getSettings() {
 
 export async function saveSettings(nextSettings) {
   if (MOCK) {
+    await sleep(MOCK_LOAD_MS);
+    const failure = mockSettingsFailure();
+    if (failure === 'save') {
+      throw new Error('Mock: could not write settings.');
+    }
+    if (failure === 'forbidden') {
+      throw new Error('Forbidden: Jira administrator permission is required for this action.');
+    }
+    // Same rule as the backend: leaving out the token key keeps the stored token.
     mockSettings = { ...mockSettings, ...nextSettings };
     return { ...mockSettings };
   }
@@ -195,6 +294,10 @@ export async function saveSettings(nextSettings) {
 
 export async function seedSampleProject(projectKey = 'DEMO') {
   if (MOCK) {
+    await sleep(MOCK_LEDGER_MS);
+    if (mockSettingsFailure() === 'seed') {
+      throw new Error('Mock: the sample project could not be created.');
+    }
     return {
       issueKey: `${projectKey}-1`,
       ledgerUrl: 'https://verdict-demo.atlassian.net/wiki/spaces/ENG/pages/mock-ledger-9901',

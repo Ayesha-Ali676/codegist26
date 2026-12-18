@@ -1,49 +1,44 @@
-import React from 'react';
+import React, { useId } from 'react';
+
+const GATE_FILL = {
+  pass: 'var(--gate-pass)',
+  warn: 'var(--gate-warn)',
+  block: 'var(--gate-block)',
+};
 
 /**
- * Visualizes overallConfidence (0..1) and the resulting gate decision.
+ * Visualizes overallConfidence (0..1), coloured by the gate decision.
+ * The percentage is always shown as text too, so the bar is never the only cue.
  * OWNER: Shiza
  */
 export default function ConfidenceMeter({ confidence = 0, gate = 'warn' }) {
-  const pct = Math.round(Math.max(0, Math.min(1, confidence)) * 100);
-  const barColor =
-    gate === 'pass'
-      ? 'var(--gate-pass)'
-      : gate === 'block'
-        ? 'var(--gate-block)'
-        : 'var(--gate-warn)';
+  const labelId = useId();
+  const safeGate = GATE_FILL[gate] ? gate : 'warn';
+  const value = typeof confidence === 'number' && !Number.isNaN(confidence) ? confidence : 0;
+  const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
 
   return (
-    <div style={{ minWidth: '200px', flex: '1 1 220px' }}>
-      <div className="verdict-row" style={{ marginBottom: '4px', fontSize: '12px' }}>
-        <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
-          Overall Confidence
+    <div className="verdict-confidence">
+      <div className="verdict-confidence__row">
+        <span className="verdict-label" id={labelId}>
+          Confidence
         </span>
-        <span style={{ fontWeight: 700, color: barColor }}>
-          {pct}% · Gate: {String(gate).toUpperCase()}
+        <span className={`verdict-confidence__value verdict-confidence__value--${safeGate}`}>
+          {pct}%
         </span>
       </div>
       <div
-        role="progressbar"
+        className="verdict-meter"
+        role="meter"
+        aria-labelledby={labelId}
         aria-valuenow={pct}
         aria-valuemin={0}
         aria-valuemax={100}
-        style={{
-          height: '8px',
-          width: '100%',
-          background: 'var(--bg-subtle)',
-          borderRadius: 'var(--radius-pill)',
-          overflow: 'hidden',
-          border: '1px solid var(--border-default)',
-        }}
+        aria-valuetext={`${pct}% confidence`}
       >
         <div
-          style={{
-            width: `${pct}%`,
-            height: '100%',
-            background: barColor,
-            transition: 'width 200ms ease',
-          }}
+          className="verdict-meter__fill"
+          style={{ width: `${pct}%`, background: GATE_FILL[safeGate] }}
         />
       </div>
     </div>

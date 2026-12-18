@@ -45,6 +45,7 @@
   /* Borders */
   --border-default: #dcdfe4;
   --border-strong: #b3b9c4;
+  --border-input: #8590a2; /* form-field edges: 3:1 on surface (WCAG 1.4.11) */
   --border-focus: #388bff;
 
   /* Text */
@@ -142,6 +143,7 @@ html[data-color-mode='dark'] {
 
   --border-default: #38414a;
   --border-strong: #596773;
+  --border-input: #738496;
   --border-focus: #85b8ff;
 
   --text-primary: #b6c2cf;
@@ -505,15 +507,17 @@ code,
     border-color var(--duration-fast) var(--ease-standard);
 }
 
-.verdict-btn:hover:not(:disabled) {
+.verdict-btn:hover:not(:disabled):not([aria-disabled='true']) {
   background: var(--bg-hover);
 }
 
-.verdict-btn:active:not(:disabled) {
+.verdict-btn:active:not(:disabled):not([aria-disabled='true']) {
   background: var(--bg-pressed);
 }
 
-.verdict-btn:disabled {
+/* aria-disabled keeps the button focusable while busy, so keyboard focus isn't lost. */
+.verdict-btn:disabled,
+.verdict-btn[aria-disabled='true'] {
   cursor: not-allowed;
   opacity: 0.5;
 }
@@ -524,12 +528,12 @@ code,
   color: var(--brand-primary-text);
 }
 
-.verdict-btn-primary:hover:not(:disabled) {
+.verdict-btn-primary:hover:not(:disabled):not([aria-disabled='true']) {
   background: var(--brand-primary-hover);
   border-color: var(--brand-primary-hover);
 }
 
-.verdict-btn-primary:active:not(:disabled) {
+.verdict-btn-primary:active:not(:disabled):not([aria-disabled='true']) {
   background: var(--brand-primary-pressed);
   border-color: var(--brand-primary-pressed);
 }
@@ -544,7 +548,7 @@ code,
 .verdict-input {
   height: 32px;
   padding: 0 10px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-input);
   border-radius: var(--radius-sm);
   font-family: inherit;
   font-size: var(--text-md);

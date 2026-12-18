@@ -1,40 +1,32 @@
 import React from 'react';
+import Alert from './Alert.jsx';
 
 /**
- * Displays tamper and timeline drift alerts when detected.
+ * Red banner shown when tests, assertions or criteria were weakened in the same PR.
  * OWNER: Shiza
  */
-export default function TamperBanner({ tamperFlags = [], driftFlags = [] }) {
-  if (tamperFlags.length === 0 && driftFlags.length === 0) {
+export default function TamperBanner({ tamperFlags = [] }) {
+  if (!tamperFlags.length) {
     return null;
   }
 
   return (
-    <div
-      role="alert"
-      style={{
-        background: 'var(--verdict-contradicted-bg)',
-        border: '1px solid var(--verdict-contradicted-border)',
-        color: 'var(--verdict-contradicted-text)',
-        borderRadius: 'var(--radius-md)',
-        padding: 'var(--space-3)',
-      }}
+    <Alert
+      tone="danger"
+      icon="shield"
+      urgent
+      title={
+        tamperFlags.length === 1
+          ? 'Tampering detected'
+          : `Tampering detected (${tamperFlags.length})`
+      }
     >
-      <div style={{ fontWeight: 700, marginBottom: '4px' }}>
-        Integrity Alerts ({tamperFlags.length + driftFlags.length})
-      </div>
-      <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '13px' }}>
+      The checks for this issue were weakened in the same change that claims to satisfy them:
+      <ul>
         {tamperFlags.map((flag, idx) => (
-          <li key={`tamper-${idx}`}>
-            <strong>Tamper:</strong> {flag}
-          </li>
-        ))}
-        {driftFlags.map((flag, idx) => (
-          <li key={`drift-${idx}`}>
-            <strong>Drift:</strong> {flag}
-          </li>
+          <li key={`tamper-${idx}`}>{flag}</li>
         ))}
       </ul>
-    </div>
+    </Alert>
   );
 }

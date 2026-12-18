@@ -1,7 +1,18 @@
 import React from 'react';
+import Icon, { EVIDENCE_ICONS } from './Icon.jsx';
+import ExternalLink from './ExternalLink.jsx';
+
+const EVIDENCE_LABELS = {
+  pr: 'PR',
+  commit: 'Commit',
+  test: 'Test',
+  jira: 'Jira',
+  confluence: 'Spec',
+  twg: 'Graph',
+};
 
 /**
- * Expanded evidence and skeptic challenge view for a single claim.
+ * Expanded view of one claim: the Skeptic Agent's challenge and the evidence behind the verdict.
  * OWNER: Shiza
  */
 export default function ClaimDetail({ claim }) {
@@ -9,66 +20,46 @@ export default function ClaimDetail({ claim }) {
     return null;
   }
 
+  const evidence = Array.isArray(claim.evidence) ? claim.evidence : [];
+
   return (
-    <div
-      style={{
-        marginTop: 'var(--space-2)',
-        paddingTop: 'var(--space-2)',
-        borderTop: '1px solid var(--border-default)',
-        fontSize: '13px',
-      }}
-    >
+    <div className="verdict-claim__detail">
       {claim.skepticNote && (
-        <div
-          style={{
-            background: 'var(--bg-subtle)',
-            padding: 'var(--space-2)',
-            borderRadius: 'var(--radius-sm)',
-            marginBottom: 'var(--space-2)',
-          }}
-        >
-          <strong>Skeptic Note:</strong> {claim.skepticNote}
+        <div className="verdict-skeptic">
+          <span className="verdict-skeptic__icon">
+            <Icon name="question" />
+          </span>
+          <div>
+            <span className="verdict-label">Skeptic challenge</span>
+            <div>{claim.skepticNote}</div>
+          </div>
         </div>
       )}
 
-      <div style={{ fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-        Evidence ({claim.evidence?.length || 0})
+      <div className="verdict-stack-sm">
+        <span className="verdict-label">Evidence ({evidence.length})</span>
+        {evidence.length === 0 ? (
+          <div className="verdict-body-secondary">No linked PR, commit or test evidence.</div>
+        ) : (
+          <ul className="verdict-evidence">
+            {evidence.map((ev, idx) => (
+              <li key={`${claim.id}-ev-${idx}`} className="verdict-evidence__item">
+                <span className="verdict-chip verdict-evidence__chip">
+                  <Icon name={EVIDENCE_ICONS[ev.type] || 'info'} size={12} />
+                  {EVIDENCE_LABELS[ev.type] || ev.type}
+                </span>
+                <span className="verdict-evidence__note">{ev.note}</span>
+                <ExternalLink
+                  href={ev.url}
+                  label={`Open ${EVIDENCE_LABELS[ev.type] || ev.type} evidence for ${claim.id}`}
+                >
+                  Open
+                </ExternalLink>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
-
-      {(!claim.evidence || claim.evidence.length === 0) && (
-        <div style={{ color: 'var(--text-muted)' }}>No linked PR or test evidence recorded.</div>
-      )}
-
-      {claim.evidence && claim.evidence.length > 0 && (
-        <ul style={{ margin: 0, paddingLeft: '18px' }}>
-          {claim.evidence.map((ev, idx) => (
-            <li key={`${claim.id}-ev-${idx}`} style={{ marginBottom: '4px' }}>
-              <span
-                style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: '11px',
-                  textTransform: 'uppercase',
-                  background: 'var(--bg-subtle)',
-                  padding: '1px 6px',
-                  borderRadius: 'var(--radius-sm)',
-                  marginRight: '6px',
-                }}
-              >
-                {ev.type}
-              </span>
-              <span>{ev.note}</span>
-              {ev.url && (
-                <>
-                  {' '}
-                  <a href={ev.url} target="_blank" rel="noreferrer">
-                    View
-                  </a>
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   );
 }

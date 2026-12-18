@@ -1,0 +1,46 @@
+{
+  "issueKey": "PROJ-16",
+  "runId": "run-drift-001",
+  "status": "done",
+  "overallConfidence": 0.8,
+  "gate": "warn",
+  "claims": [
+    {
+      "id": "c1",
+      "text": "Users can export their account data as a CSV file",
+      "verdict": "Verified",
+      "evidence": [
+        {
+          "type": "pr",
+          "url": "https://bitbucket.org/verdict-demo/auth-service/pull-requests/51",
+          "note": "GET /account/export returns text/csv with one row per record"
+        },
+        {
+          "type": "test",
+          "url": "https://bitbucket.org/verdict-demo/auth-service/pull-requests/51#test-export",
+          "note": "Integration test checks the CSV header and row count"
+        }
+      ],
+      "skepticNote": "No weakened assertions or skipped cases detected."
+    },
+    {
+      "id": "c2",
+      "text": "The export includes the last 12 months of activity",
+      "verdict": "Verified",
+      "evidence": [
+        {
+          "type": "pr",
+          "url": "https://bitbucket.org/verdict-demo/auth-service/pull-requests/51",
+          "note": "Activity query filters on created_at >= now() - interval '12 months'"
+        }
+      ],
+      "skepticNote": "Matches the current criterion, which was changed from 24 to 12 months after work began."
+    }
+  ],
+  "tamperFlags": [],
+  "driftFlags": [
+    "acceptance criteria edited after work started: export window changed from 24 to 12 months",
+    "issue marked Done before PR merged"
+  ],
+  "specDefects": []
+}

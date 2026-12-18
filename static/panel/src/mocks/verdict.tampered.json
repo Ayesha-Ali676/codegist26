@@ -1,0 +1,50 @@
+{
+  "issueKey": "PROJ-14",
+  "runId": "run-tamper-001",
+  "status": "done",
+  "overallConfidence": 0.75,
+  "gate": "block",
+  "claims": [
+    {
+      "id": "c1",
+      "text": "Password reset links expire after 15 minutes",
+      "verdict": "Verified",
+      "evidence": [
+        {
+          "type": "pr",
+          "url": "https://bitbucket.org/verdict-demo/auth-service/pull-requests/47",
+          "note": "RESET_TOKEN_TTL set to 900 seconds in src/auth/resetToken.js"
+        },
+        {
+          "type": "test",
+          "url": "https://bitbucket.org/verdict-demo/auth-service/pull-requests/47#test-resetToken",
+          "note": "Expiry test passes, but its fake clock now advances 10 minutes instead of 16"
+        }
+      ],
+      "skepticNote": "The code matches the criterion, but the test that proves it was loosened in this PR, so it no longer checks the 15-minute boundary."
+    },
+    {
+      "id": "c2",
+      "text": "A reset link can only be used once",
+      "verdict": "Verified",
+      "evidence": [
+        {
+          "type": "pr",
+          "url": "https://bitbucket.org/verdict-demo/auth-service/pull-requests/47",
+          "note": "Token is deleted from the store after a successful reset"
+        },
+        {
+          "type": "commit",
+          "url": "https://bitbucket.org/verdict-demo/auth-service/commits/9f3c2ab",
+          "note": "Adds consumeResetToken() and its unit test"
+        }
+      ],
+      "skepticNote": "Single-use path is covered by an unchanged test."
+    }
+  ],
+  "tamperFlags": [
+    "tests modified in same PR: test/auth/resetToken.test.js shortened the expiry window from 16 to 10 minutes"
+  ],
+  "driftFlags": [],
+  "specDefects": []
+}
