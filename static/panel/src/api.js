@@ -172,6 +172,22 @@ export async function openExternal(url) {
 }
 
 /**
+ * Opens a Jira issue by key (e.g. "CLSD-10") in a new tab inside Jira Cloud.
+ */
+export async function openJiraIssue(issueKey) {
+  if (!issueKey || typeof issueKey !== 'string') {
+    return;
+  }
+  const path = `/browse/${encodeURIComponent(issueKey.trim())}`;
+  if (MOCK) {
+    window.open(`https://verdict-demo.atlassian.net${path}`, '_blank', 'noopener,noreferrer');
+    return;
+  }
+  const { router } = await loadBridge();
+  await router.open(path);
+}
+
+/**
  * Triggers an async verification run; always returns { issueKey, runId, status: "running" }.
  */
 export async function runVerdict(issueKey, prUrl) {

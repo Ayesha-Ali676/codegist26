@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useId, useState } from 'react';
-import { getSettings, openExternal, saveSettings, seedSampleProject } from '../api.js';
+import { getSettings, openExternal, openJiraIssue, saveSettings, seedSampleProject } from '../api.js';
 import Alert from '../components/Alert.jsx';
 import Icon from '../components/Icon.jsx';
 import { ErrorState } from '../components/States.jsx';
@@ -627,15 +627,26 @@ function SampleSection() {
                       </div>
                       <span className="verdict-caption">{item.summary}</span>
                     </div>
-                    {item.specUrl && (
-                      <button
-                        type="button"
-                        className="verdict-btn"
-                        onClick={() => openExternal(item.specUrl)}
-                      >
-                        View Spec
-                      </button>
-                    )}
+                    <div className="verdict-inline">
+                      {item.createdInJira && (
+                        <button
+                          type="button"
+                          className="verdict-btn verdict-btn-primary"
+                          onClick={() => openJiraIssue(item.key)}
+                        >
+                          Open in Jira
+                        </button>
+                      )}
+                      {item.specUrl && (
+                        <button
+                          type="button"
+                          className="verdict-btn"
+                          onClick={() => openExternal(item.specUrl)}
+                        >
+                          View Spec
+                        </button>
+                      )}
+                    </div>
                   </div>
                 );
               })}
