@@ -116,8 +116,10 @@ export default function IssuePanel({ issueKey = 'PROJ-12', scenarioKey = '' }) {
           kind: 'runError',
           message: latest.error || latest.specDefects?.[0] || 'The last verification run failed.',
         });
+      } else if (latest?.status === 'done') {
+        setVerdict(latest);
       } else {
-        setVerdict(latest || null);
+        setVerdict(null);
       }
     } catch (err) {
       if (token !== pollToken.current) {

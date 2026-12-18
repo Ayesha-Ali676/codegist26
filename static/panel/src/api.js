@@ -249,7 +249,8 @@ export async function getVerdict(issueKey, runId) {
     return { ...base, runId };
   }
 
-  return invoke('getVerdict', { issueKey, runId });
+  const res = await invoke('getVerdict', { issueKey, runId });
+  return res && typeof res === 'object' && res.status ? res : null;
 }
 
 /**
