@@ -109,19 +109,99 @@ export async function findSpecPage(issueKey, linkedPageIds = []) {
 }
 
 /**
- * Finds an existing Confluence page in a space by exact title.
- * @param {string} spaceKey
+ * Helper that calls Confluence asApp first, and falls back to asUser when asApp
+ * lacks space permissions (common on user-created spaces).
+ * @param {object} routeUrl
+ * @param {object} options
+ * @returns {Promise<Response|null>}
+ */
+async function callConfluence(routeUrl, options) {
+  let res = null;
+  try {
+    res = await api.asApp().requestConfluence(routeUrl, options);
+    if (res?.ok) {
+      return res;
+    }
+  } catch (err) {
+    console.warn('Confluence asApp call threw:', err?.message);
+  }
+
+  try {
+    if (typeof api.asUser === 'function') {
+      const userRes = await api.asUser().requestConfluence(routeUrl, options);
+      if (userRes?.ok) {
+        return userRes;
+      }
+      const errText = typeof userRes?.text === 'function' ? await userRes.text() : '';
+      console.error(
+        `Confluence asUser failed (${userRes?.status}):`,
+        errText.slice(0, 300)
+      );
+      return userRes;
+    }
+  } catch (err) {
+    console.warn('Confluence asUser fallback unavailable:', err?.message);
+  }
+
+  if (res && !res.ok) {
+    const errText = typeof res?.text === 'function' ? await res.text() : '';
+    console.error(`Confluence asApp failed (${res.status}):`, errText.slice(0, 300));
+  }
+  return res;
+}
+
+/**
+ * Resolves a Confluence space key (e.g. "ENG") to its numeric v2 spaceId.
+ * Falls back to the first accessible space if the requested key is not found.
+ * @param {string} [spaceKey]
+ * @returns {Promise<{ id: string, key: string } | null>}
+ */
+async function resolveSpace(spaceKey) {
+  try {
+    if (spaceKey) {
+      const res = await callConfluence(
+        route`/wiki/api/v2/spaces?keys=${spaceKey}&limit=1`,
+        { headers: { Accept: 'application/json' } }
+      );
+      if (res?.ok) {
+        const data = await res.json();
+        const match = data?.results?.[0];
+        if (match?.id) {
+          return { id: String(match.id), key: match.key || spaceKey };
+        }
+      }
+    }
+
+    const fallbackRes = await callConfluence(route`/wiki/api/v2/spaces?limit=10`, {
+      headers: { Accept: 'application/json' },
+    });
+    if (!fallbackRes?.ok) {
+      return null;
+    }
+    const fallbackData = await fallbackRes.json();
+    const results = Array.isArray(fallbackData?.results) ? fallbackData.results : [];
+    const globalSpace = results.find((s) => s.type === 'global') || results[0];
+    if (!globalSpace?.id) {
+      return null;
+    }
+    return { id: String(globalSpace.id), key: globalSpace.key || spaceKey || 'ENG' };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Finds an existing Confluence page in a space by exact title (Confluence v2 API).
+ * @param {string} spaceId
  * @param {string} title
  * @returns {Promise<{ id: string, version: number } | null>}
  */
-async function findPageByTitle(spaceKey, title) {
+async function findPageByTitle(spaceId, title) {
   try {
-    const res = await api
-      .asApp()
-      .requestConfluence(
-        route`/wiki/rest/api/content?spaceKey=${spaceKey}&title=${title}&expand=version&limit=1`,
-        { headers: { Accept: 'application/json' } }
-      );
+    const res = await callConfluence(
+      route`/wiki/api/v2/pages?space-id=${spaceId}&title=${title}&limit=1`,
+      { headers: { Accept: 'application/json' } }
+    );
 
     if (!res?.ok) {
       return null;
@@ -143,27 +223,17 @@ async function findPageByTitle(spaceKey, title) {
 }
 
 /**
- * Finds the first available Confluence space key on the site.
+ * Finds the first available Confluence space key on the site (Confluence v2 API).
  * @returns {Promise<string|null>}
  */
 export async function findDefaultSpaceKey() {
-  try {
-    const res = await api.asApp().requestConfluence(route`/wiki/rest/api/space?limit=1`, {
-      headers: { Accept: 'application/json' },
-    });
-    if (!res?.ok) {
-      return null;
-    }
-    const data = await res.json();
-    return data?.results?.[0]?.key || null;
-  } catch {
-    return null;
-  }
+  const space = await resolveSpace();
+  return space?.key || null;
 }
 
 /**
- * Creates or updates a Confluence evidence ledger page idempotently.
- * If a page with the same title already exists in `spaceKey`, updates it in place.
+ * Creates or updates a Confluence evidence ledger page idempotently using Confluence v2 API.
+ * If a page with the same title already exists in the space, updates it in place.
  * Returns `{ pageId, url, title }` or `null` on failure (never throws).
  * @param {object} params
  * @param {string} params.spaceKey
@@ -178,10 +248,16 @@ export async function upsertLedgerPage({ spaceKey, title, bodyHtml }) {
   }
 
   try {
-    const existing = await findPageByTitle(targetSpace, title);
+    const space = await resolveSpace(targetSpace);
+    if (!space?.id) {
+      console.error(`Confluence upsertLedgerPage: could not resolve spaceId for ${targetSpace}`);
+      return null;
+    }
+
+    const existing = await findPageByTitle(space.id, title);
 
     const res = existing
-      ? await api.asApp().requestConfluence(route`/wiki/rest/api/content/${existing.id}`, {
+      ? await callConfluence(route`/wiki/api/v2/pages/${existing.id}`, {
           method: 'PUT',
           headers: {
             Accept: 'application/json',
@@ -189,32 +265,31 @@ export async function upsertLedgerPage({ spaceKey, title, bodyHtml }) {
           },
           body: JSON.stringify({
             id: existing.id,
-            type: 'page',
+            status: 'current',
             title,
-            version: { number: existing.version + 1 },
             body: {
-              storage: {
-                value: bodyHtml,
-                representation: 'storage',
-              },
+              representation: 'storage',
+              value: bodyHtml,
+            },
+            version: {
+              number: existing.version + 1,
+              message: 'Updated by Verdict',
             },
           }),
         })
-      : await api.asApp().requestConfluence(route`/wiki/rest/api/content`, {
+      : await callConfluence(route`/wiki/api/v2/pages`, {
           method: 'POST',
           headers: {
             Accept: 'application/json',
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            type: 'page',
+            spaceId: space.id,
+            status: 'current',
             title,
-            space: { key: targetSpace },
             body: {
-              storage: {
-                value: bodyHtml,
-                representation: 'storage',
-              },
+              representation: 'storage',
+              value: bodyHtml,
             },
           }),
         });

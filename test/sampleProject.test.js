@@ -45,7 +45,13 @@ vi.mock('@forge/api', () => ({
         return { ok: false, status: 404 };
       }),
       requestConfluence: vi.fn(async (url, init = {}) => {
-        if (String(url).includes('/wiki/rest/api/content') && init.method === 'POST') {
+        if (String(url).includes('/wiki/api/v2/spaces')) {
+          return {
+            ok: true,
+            json: async () => ({ results: [{ id: '9001', key: 'ENG', type: 'global' }] }),
+          };
+        }
+        if (String(url).includes('/wiki/api/v2/pages') && init.method === 'POST') {
           pageCounter += 1;
           const parsed = JSON.parse(init.body);
           return {

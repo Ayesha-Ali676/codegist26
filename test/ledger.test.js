@@ -61,12 +61,17 @@ describe('core/ledger', () => {
 
   it('creates a new Confluence page when none exists, returns URL, and stores ledgerUrl on verdict', async () => {
     mockRequestConfluence
-      // 1. findPageByTitle -> not found
+      // 1. resolveSpace -> spaceId 9001
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ results: [{ id: '9001', key: 'ENG', type: 'global' }] }),
+      })
+      // 2. findPageByTitle -> not found
       .mockResolvedValueOnce({
         ok: true,
         json: async () => ({ results: [] }),
       })
-      // 2. POST /wiki/rest/api/content
+      // 3. POST /wiki/api/v2/pages
       .mockResolvedValueOnce({
         ok: true,
         json: async () => ({
@@ -88,21 +93,28 @@ describe('core/ledger', () => {
     const saved = await getVerdict('PROJ-12');
     expect(saved?.ledgerUrl).toBe(url);
 
-    const postCall = mockRequestConfluence.mock.calls[1];
+    const postCall = mockRequestConfluence.mock.calls[2];
+    expect(postCall[0]).toContain('/wiki/api/v2/pages');
     expect(postCall[1].method).toBe('POST');
     expect(JSON.parse(postCall[1].body).title).toBe('Evidence of Done — PROJ-12');
+    expect(JSON.parse(postCall[1].body).spaceId).toBe('9001');
   });
 
   it('updates existing Confluence page in place (idempotent) rather than duplicating', async () => {
     mockRequestConfluence
-      // 1. findPageByTitle -> existing page at version 3
+      // 1. resolveSpace -> spaceId 9001
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ results: [{ id: '9001', key: 'ENG', type: 'global' }] }),
+      })
+      // 2. findPageByTitle -> existing page at version 3
       .mockResolvedValueOnce({
         ok: true,
         json: async () => ({
           results: [{ id: '555123', version: { number: 3 } }],
         }),
       })
-      // 2. PUT /wiki/rest/api/content/555123
+      // 3. PUT /wiki/api/v2/pages/555123
       .mockResolvedValueOnce({
         ok: true,
         json: async () => ({
@@ -120,8 +132,8 @@ describe('core/ledger', () => {
 
     expect(url).toBe('https://verdict-demo.atlassian.net/wiki/spaces/ENG/pages/555123');
 
-    const putCall = mockRequestConfluence.mock.calls[1];
-    expect(putCall[0]).toContain('/wiki/rest/api/content/555123');
+    const putCall = mockRequestConfluence.mock.calls[2];
+    expect(putCall[0]).toContain('/wiki/api/v2/pages/555123');
     expect(putCall[1].method).toBe('PUT');
     expect(JSON.parse(putCall[1].body).version.number).toBe(4);
   });
